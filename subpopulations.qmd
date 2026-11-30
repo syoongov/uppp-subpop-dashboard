@@ -1,0 +1,1256 @@
+---
+title: "Utah Prison Sub-Population Projections"
+subtitle: "Composition, Drivers, and Resource Needs"
+format:
+  dashboard:
+    orientation: rows
+    logo: images/DOCJ_WhitelogoMedium.svg
+    theme:
+      - sandstone
+      - custom-june4.scss
+    scrolling: false
+---
+
+```{r}
+#| label: setup
+#| message: false
+#| include: false
+
+library(tidyverse)
+library(plotly)
+library(tsibble)
+library(bslib)
+library(bsicons)
+library(scales)
+library(DT)
+library(htmltools)
+
+options(scipen = 999)
+theme_set(theme_minimal())
+
+# --- Brand fonts for plotly ----------------------------------------
+
+brand_title <- list(family = "UT Industry, serif", size = 20, color = "#071D49")
+brand_body  <- list(family = "UT Industry, serif", size = 13, color = "#2C1E1B")
+
+# --- Brand colors ---------------------------------------------------
+# Offense degree and severity share one palette so the composition
+# chart and the length-of-stay charts agree.
+
+deg_colors <- c(
+  "Felony 1"       = "#6B3B34",   # deep maroon-brown
+  "Felony 2"       = "#A47217",   # brand gold
+  "Felony 3"       = "#EDE7DC",   # light warm neutral
+  "Felony Capital" = "#AFACA6"    # grey
+)
+
+sev_colors <- c(
+  "Capital felony"       = "#071D49",
+  "First degree felony"  = "#093692",
+  "Second degree felony" = "#81D0F0",
+  "Third degree felony"  = "#A47217"
+)
+
+sex_colors <- c("Female" = "#9B1B15", "Male" = "#093692")
+
+# Colour cues the breakout, so switching groups is visible
+grp_color  <- c("Total" = "#093692", "Male" = "#071D49", "Female" = "#9B1B15")
+
+# --- Shared theme for every faceted trend chart ---------------------
+# Defined once here rather than repeated in each chunk.
+
+trend_theme <- theme_minimal() +
+  theme(
+    plot.title      = element_text(face = "bold", size = 16, color = "#071D49",
+                                   margin = margin(b = 15)),
+    axis.title.x    = element_text(size = 11, color = "#2C1E1B", margin = margin(t = 20)),
+    axis.title.y    = element_text(size = 11, color = "#2C1E1B", margin = margin(r = 15)),
+    strip.text      = element_text(face = "bold", size = 9, color = "#071D49",
+                                   margin = margin(b = 8)),
+    axis.text.x     = element_text(angle = 45, hjust = 1, size = 8, color = "#2C1E1B"),
+    axis.text.y     = element_text(size = 8, color = "#2C1E1B"),
+    legend.position = "top",
+    legend.title    = element_text(size = 10, color = "#071D49", face = "bold"),
+    legend.text     = element_text(size = 9, color = "#2C1E1B"),
+    panel.spacing.x = unit(1.5, "lines"),
+    panel.spacing.y = unit(2, "lines"),
+    plot.margin     = margin(t = 10, r = 15, b = 20, l = 10)
+  )
+
+# --- Group toggle ---------------------------------------------------
+
+trace_names <- function(pl) {
+  vapply(pl$x$data, function(tr) {
+    if (is.null(tr$name)) "" else as.character(tr$name)[1]
+  }, character(1))
+}
+
+# Which group does each trace belong to? NA for traces carrying no group
+# in their name — the zero line, the JRI and COVID markers.
+# Tokens are matched exactly: a substring test would make "Male" hit "Female".
+group_of <- function(nm, groups) {
+  vapply(nm, function(x) {
+    toks <- trimws(unlist(strsplit(gsub("[()]", "", x), "[,|]")))
+    hit  <- toks[toks %in% groups]
+    if (length(hit)) hit[1] else NA_character_
+  }, character(1), USE.NAMES = FALSE)
+}
+
+add_group_buttons <- function(pl, trace_group, groups, n_panels,
+                              start = groups[1]) {
+
+  vis_for <- function(g) ifelse(is.na(trace_group), TRUE, trace_group == g)
+
+  # free_y panels keep the first group's ranges unless re-autoranged
+  ax   <- c("yaxis", if (n_panels > 1) paste0("yaxis", 2:n_panels))
+  auto <- setNames(as.list(rep(TRUE, length(ax))), paste0(ax, ".autorange"))
+
+  v0 <- vis_for(start)
+  for (i in seq_along(pl$x$data)) pl$x$data[[i]]$visible <- v0[i]
+
+  pl %>% layout(
+    updatemenus = list(list(
+      type = "buttons", direction = "right", showactive = TRUE,
+      active = match(start, groups) - 1,
+      x = 0, xanchor = "left", y = 1.07, yanchor = "bottom",
+      pad = list(t = 0, r = 8, b = 4),
+      bgcolor = "#FFFFFF", bordercolor = "#C6D0BE", borderwidth = 1,
+      font = list(family = "Lato, sans-serif", size = 12, color = "#071D49"),
+      buttons = lapply(groups, function(g) list(
+        method = "update",
+        args   = list(list(visible = vis_for(g)), auto),
+        label  = g
+      ))
+    )),
+    font   = brand_body,
+    margin = list(b = 80, t = 72, l = 70, r = 25)
+  )
+}
+
+# ggplotly bakes tick positions computed across all three groups into
+# each axis as a fixed array. Once a button autoranges a panel down to
+# Female's much smaller range, almost none of those positions fall
+# inside it and the labels disappear. Hand tick generation back to
+# plotly so it recomputes for whatever range is showing.
+#
+# Guarded: writing to an axis ggplotly never created produces a
+# domainless axis that swallows the panel.
+auto_ticks <- function(pl, n_panels) {
+  ax <- c("yaxis", if (n_panels > 1) paste0("yaxis", 2:n_panels))
+  for (a in ax) {
+    if (!is.null(pl$x$layout[[a]])) {
+      pl$x$layout[[a]]$tickmode <- "auto"
+      pl$x$layout[[a]]$tickvals <- NULL
+      pl$x$layout[[a]]$ticktext <- NULL
+    }
+  }
+  pl
+}
+
+GRPS <- c("Total", "Male", "Female")
+
+# Append a note beneath a ggplotly figure.
+# Must append: ggplotly stores the facet strip labels in
+# layout$annotations, so assigning a fresh list wipes the strips.
+add_note <- function(pl, text, y = -0.17) {
+  pl$x$layout$annotations <- c(
+    pl$x$layout$annotations,
+    list(list(
+      x = 0, y = y, xref = "paper", yref = "paper",
+      xanchor = "left", yanchor = "top",
+      showarrow = FALSE, align = "left",
+      text = text,
+      font = list(size = 10.5, color = "#667085",
+                  family = "Lato, sans-serif")
+    ))
+  )
+  pl
+}
+
+# --- Net admissions -------------------------------------------------
+
+toggle_net <- function(dat, facet_col, ncol = 3) {
+
+  fc <- rlang::ensym(facet_col)
+
+  d <- dat %>%
+    filter(group %in% GRPS) %>%
+    mutate(group = factor(group, levels = GRPS))
+
+  n_panels <- dplyr::n_distinct(d[[rlang::as_name(fc)]])
+
+  p <- ggplot(
+    d,
+    aes(
+      x = Quarter_Year, y = net_admissions,
+      colour = group, group = group,
+      text = paste0(
+        as.character(!!fc), " \u2014 ", group,
+        "<br>Quarter: ", Quarter_Year,
+        "<br>Net admissions: ", net_admissions,
+        "<br>Admissions: ", admissions,
+        "<br>Releases: ", releases
+      )
+    )
+  ) +
+    geom_line(linewidth = 0.9) +
+    geom_hline(yintercept = 0, colour = "#A47217", linetype = "dashed") +
+    scale_colour_manual(values = grp_color) +
+    facet_wrap(vars(!!fc), ncol = ncol, scales = "free_y") +
+    labs(x = "Year quarter", y = "Net admissions") +
+    trend_theme +
+    theme(legend.position = "none")
+
+  pl <- ggplotly(p, tooltip = "text") %>% layout(showlegend = FALSE)
+
+  add_group_buttons(pl, group_of(trace_names(pl), GRPS), GRPS, n_panels)
+}
+
+# --- Length of stay, with the group toggle --------------------------
+# Colour already carries severity, so the group has to ride along with
+# it: only legend-contributing aesthetics reach the trace names. Colour
+# is mapped to severity|group, each pair takes its severity's colour,
+# and the legend is rebuilt afterwards so it reads as severities again.
+
+toggle_los <- function(ncol = 3, groups = c("Total", "Male")) {
+
+  d <- los %>%
+    filter(group %in% groups) %>%
+    mutate(
+      group = factor(group, levels = groups),
+      key   = interaction(offense_severity, group, sep = " | ", drop = TRUE)
+    )
+
+  n_panels <- dplyr::n_distinct(d$offense_type)
+
+  key_lv  <- levels(d$key)
+  key_col <- setNames(
+    unname(sev_colors[trimws(sub(" \\|.*$", "", key_lv))]),
+    key_lv
+  )
+
+  p <- ggplot(
+    d,
+    aes(
+      x = release_year, y = avg_stay_months,
+      colour = key, group = key,
+      text = paste0(
+        offense_type, " \u2014 ", group,
+        "<br>Severity: ", offense_severity,
+        "<br>Release year: ", release_year,
+        "<br>Average stay: ", round(avg_stay_months, 1), " months",
+        "<br>n = ", stays_ended
+      )
+    )
+  ) +
+    geom_line(linewidth = 1) +
+    geom_vline(xintercept = 2014, linetype = "dashed",
+               colour = "#C6D0BE", linewidth = 0.8) +
+    geom_vline(xintercept = 2020, linetype = "dashed",
+               colour = "#C6D0BE", linewidth = 0.8) +
+    scale_colour_manual(values = key_col) +
+    facet_wrap(~offense_type, ncol = ncol, scales = "free_y") +
+    expand_limits(y = 0) +
+    labs(x = "Release year", y = "Months in prison") +
+    trend_theme
+
+  pl <- ggplotly(p, tooltip = "text")
+
+  nm  <- trace_names(pl)
+  tg  <- group_of(nm, groups)
+  sev <- trimws(sub(" \\|.*$", "", gsub("[()]", "", nm)))
+
+  seen <- list()
+  for (i in seq_along(pl$x$data)) {
+    if (is.na(tg[i])) {
+      pl$x$data[[i]]$showlegend <- FALSE
+      next
+    }
+    g <- tg[i]
+    s <- sev[i]
+    first <- !(s %in% seen[[g]])
+    if (first) seen[[g]] <- c(seen[[g]], s)
+
+    pl$x$data[[i]]$name        <- s
+    pl$x$data[[i]]$legendgroup <- s
+    pl$x$data[[i]]$showlegend  <- first
+  }
+
+  pl <- auto_ticks(pl, n_panels)
+
+  add_group_buttons(pl, tg, groups, n_panels) %>%
+    layout(
+      margin = list(b = 100, t = 85, l = 70, r = 25),
+      legend = list(
+        orientation = "h",
+        x = 0.28, xanchor = "left",
+        y = 1.07, yanchor = "bottom",
+        font = list(size = 11),
+        title = list(text = "<b>Offense severity</b>&nbsp;",
+                     font = list(size = 11, color = "#071D49"))
+      )
+    ) %>%
+    add_note(paste0(
+      "Only completed stays are included. An offence type and degree ",
+      "appears only where it had at least<br>10 completed stays in every ",
+      "release year \u2014 thinner combinations are suppressed, not zero. ",
+      "Dashed lines mark JRI (2014)<br>and the onset of COVID-19 (2020)."
+    ))
+}
+
+
+# --- Projections ----------------------------------------------------
+
+PROJ_NOTE <- paste("Solid = observed · dashed = projected ·",
+                   "shaded band = 80% prediction interval.")
+
+CAP_NOTE <- paste(PROJ_NOTE, "Dotted red line = operational capacity.")
+
+proj_plot <- function(fam, ncol = NULL, free_y = TRUE,
+                      hlines = NULL, note = PROJ_NOTE) {
+
+  d <- proj %>% filter(family == fam)
+  if (!nrow(d)) return(plotly_empty())
+
+  grps <- intersect(GRPS, unique(d$group))
+  cats <- sort(unique(d$Category))
+  npan <- length(cats)
+  d$Category <- factor(d$Category, levels = cats)
+
+  fc <- filter(d, kind == "forecast")
+
+  p <- ggplot(d, aes(x = Quarter_Year, y = value,
+                     colour = group, linetype = kind,
+                     group = interaction(group, kind))) +
+    geom_ribbon(data = fc,
+                aes(ymin = lo80, ymax = hi80, fill = group),
+                colour = NA, alpha = 0.16) +
+    geom_line(linewidth = 0.85)
+
+  if (!is.null(hlines)) {
+    hl <- data.frame(
+      Category = factor(names(hlines), levels = cats),
+      yint     = unname(hlines)
+    ) %>% filter(!is.na(Category))
+
+    p <- p + geom_hline(data = hl, aes(yintercept = yint),
+                        inherit.aes = FALSE,
+                        colour = "#9B1B15", linewidth = 0.5,
+                        linetype = "dotted")
+  }
+
+  p <- p +
+    facet_wrap(~ Category, ncol = ncol,
+               scales = if (free_y) "free_y" else "fixed") +
+    scale_colour_manual(values = grp_color, breaks = grps) +
+    scale_fill_manual(values = grp_color, breaks = grps) +
+    scale_linetype_manual(values = c(actual = "solid", forecast = "22")) +
+    # Zero floor the same way toggle_los() does it. A scale_y_continuous
+    # with limits = c(0, NA) and a labels function is what was eating
+    # the tick labels on the free_y panels.
+    expand_limits(y = 0) +
+    labs(x = NULL, y = "Average Daily Population",
+         colour = NULL, linetype = NULL, fill = NULL) +
+    trend_theme +
+    theme(legend.position = "none")
+
+    pl <- ggplotly(p, tooltip = c("x", "y"))
+
+  pl <- pl %>% layout(showlegend = FALSE)
+
+  ax <- c("yaxis", if (npan > 1) paste0("yaxis", 2:npan))
+
+  # ggplotly bakes in tickvals computed across all three groups. Once a
+  # button autoranges a panel to Female's much smaller range, almost none
+  # of those positions fall inside it and the labels vanish. Hand tick
+  # generation back to plotly so it recomputes for whatever range is
+  # showing. Guarded: writing to an axis ggplotly never created makes a
+  # domainless axis that eats the panel.
+  for (a in ax) {
+    if (!is.null(pl$x$layout[[a]])) {
+      pl$x$layout[[a]]$tickmode <- "auto"
+      pl$x$layout[[a]]$tickvals <- NULL
+      pl$x$layout[[a]]$ticktext <- NULL
+    }
+  }
+
+  if (length(grps) > 1) {
+    tg <- group_of(trace_names(pl), grps)
+    pl <- add_group_buttons(pl, tg, grps, npan, start = "Total")
+
+    zero <- setNames(as.list(rep("tozero", length(ax))),
+                     paste0(ax, ".rangemode"))
+
+    btns <- pl$x$layout$updatemenus[[1]]$buttons
+    for (b in seq_along(btns)) {
+      btns[[b]]$args[[2]] <- c(btns[[b]]$args[[2]], zero)
+    }
+    pl$x$layout$updatemenus[[1]]$buttons <- btns
+
+  } else {
+    pl <- pl %>% layout(font = brand_body,
+                        margin = list(b = 70, t = 40, l = 70, r = 25))
+  }
+
+  add_note(pl, note)
+}
+
+# --- Definitions page -----------------------------------------------
+# Built as table rows, not stacked divs: Quarto's fill container
+# distributes a card's height across stacked block children, which makes
+# them overlap. Table rows size to their content instead. Every cell
+# carries the reset — Bootstrap stripes rows with an inset box-shadow
+# and adds cell borders.
+
+TBL_RESET <- "background-color:transparent; box-shadow:none; border:none;"
+
+term <- function(name, body, why, bullets = NULL) {
+
+  bl <- if (is.null(bullets)) "" else paste0(
+    '<ul style="display:block; margin:0 0 12px 0; padding-left:22px;
+                color:#2C1E1B; font-size:13.5px; line-height:1.6;">',
+    paste0('<li style="margin-bottom:5px;">',
+           '<b style="color:#093692;">', names(bullets), ':</b> ',
+           unname(bullets), '</li>', collapse = ""),
+    '</ul>'
+  )
+
+  paste0(
+    '<tr style="', TBL_RESET, '">',
+      '<td style="', TBL_RESET, ' vertical-align:top;
+                   padding:0 18px 24px 18px;">',
+
+        '<div style="display:block; margin:0 0 6px 0;
+                     font-family:\'UT Industry\',serif; font-size:16px;
+                     font-weight:700; color:#071D49;">', name, '</div>',
+
+        '<div style="display:block; margin:0 0 10px 0; font-size:13.5px;
+                     color:#2C1E1B; line-height:1.6;">', body, '</div>',
+
+        bl,
+
+        '<div style="display:block; border-left:3px solid #C6D0BE;
+                     background:#F6F8F4; padding:9px 14px;
+                     font-size:12.5px; color:#2C1E1B; line-height:1.55;">',
+          '<div style="display:block; margin:0 0 3px 0; color:#A47217;
+                       font-weight:700; font-size:10.5px;
+                       letter-spacing:0.06em; text-transform:uppercase;">',
+            'Why it matters',
+          '</div>',
+          why,
+        '</div>',
+
+      '</td>',
+    '</tr>'
+  )
+}
+
+# Wraps a set of term() rows in the table shell.
+term_table <- function(...) {
+  HTML(paste0(
+    '<table style="', TBL_RESET, ' width:100%; table-layout:fixed;
+                   border-collapse:collapse; font-family:Lato,sans-serif;">',
+    paste0(..., collapse = ""),
+    '</table>'
+  ))
+}
+```
+
+
+```{r}
+#| label: load-data
+#| message: false
+#| include: false
+
+# ===================================================================
+# DATA
+#
+# CSVs exported by the two network-drive Rmds. Nothing here touches
+# /Volumes.
+#
+#   subpop_net_adm_type_2026.csv
+#     Quarter_Year, primary_ofnse_typ, admissions, releases,
+#     net_admissions, group  (Total | Male | Female)
+#
+#   subpop_net_adm_degree_2026.csv
+#     Quarter_Year, primary_ofnse_degree, admissions, releases,
+#     net_admissions, group
+#
+#   subpop_los_2026.csv
+#     release_year, offense_type, offense_severity, stays_ended,
+#     avg_stay_months, group
+#
+#   subpop_projections_2026.csv
+#     family, group, Category, Quarter_Year, kind, value, lo80, hi80
+#
+#   subpop_capacity_2026.csv
+#     Category, Capacity
+# ===================================================================
+
+net_type <- read.csv("data/subpop_net_adm_type_2026.csv",
+                     stringsAsFactors = FALSE) %>%
+  mutate(Quarter_Year = yearquarter(Quarter_Year))
+
+net_degree <- read.csv("data/subpop_net_adm_degree_2026.csv",
+                       stringsAsFactors = FALSE) %>%
+  mutate(Quarter_Year = yearquarter(Quarter_Year))
+
+los <- read.csv("data/subpop_los_2026.csv",
+                stringsAsFactors = FALSE)
+
+# Facility codes are fine in the export; spell them out for the facet
+# strips and the capacity table.
+LOCATION_LABELS <- c(
+  "CUCF" = "Central Utah Correctional Facility",
+  "USCF" = "Utah State Correctional Facility",
+  "Jail" = "County Jails"
+)
+
+proj <- read.csv("data/subpop_projections_2026.csv",
+                 stringsAsFactors = FALSE) %>%
+  mutate(Quarter_Year = yearquarter(as.character(Quarter_Year)),
+         Category     = trimws(Category),
+         group        = trimws(group),
+         Category     = ifelse(family == "location",
+                               recode(Category, !!!LOCATION_LABELS),
+                               Category))
+
+cap <- read.csv("data/subpop_capacity_2026.csv",
+                stringsAsFactors = FALSE) %>%
+  mutate(Category = recode(trimws(Category), !!!LOCATION_LABELS))
+
+# Named vector the capacity tab feeds to proj_plot(hlines = ).
+FACILITY_CAP <- setNames(cap$Capacity, cap$Category)
+
+# --- Data currency, derived not hardcoded ---------------------------
+
+DATA_AS_OF <- as.character(max(net_type$Quarter_Year))
+LOS_AS_OF  <- max(los$release_year)
+
+# --- Which years are complete? --------------------------------------
+# The final year of the extract is partial, so it is excluded from any
+# year-over-year comparison.
+
+yr_quarters <- net_degree %>%
+  filter(group == "Total") %>%
+  mutate(year = as.integer(substr(as.character(Quarter_Year), 1, 4))) %>%
+  distinct(year, Quarter_Year) %>%
+  count(year, name = "n_q")
+
+LATEST_FULL_YEAR <- max(yr_quarters$year[yr_quarters$n_q == 4])
+FIRST_YEAR       <- min(yr_quarters$year)
+
+# --- Share of admissions by offense degree, each year ---------------
+
+deg_share <- net_degree %>%
+  filter(group == "Total") %>%
+  mutate(year = as.integer(substr(as.character(Quarter_Year), 1, 4))) %>%
+  group_by(year, primary_ofnse_degree) %>%
+  summarize(admissions = sum(admissions), .groups = "drop") %>%
+  group_by(year) %>%
+  mutate(share = 100 * admissions / sum(admissions)) %>%
+  ungroup()
+
+# Safe lookup: returns NA rather than failing if a degree is absent
+# from a given year.
+pull_share <- function(yr, deg) {
+  v <- deg_share$share[deg_share$year == yr &
+                       deg_share$primary_ofnse_degree == deg]
+  if (length(v) == 0) NA_real_ else v[1]
+}
+
+f1_first  <- pull_share(FIRST_YEAR,       "F1")
+f1_latest <- pull_share(LATEST_FULL_YEAR, "F1")
+
+# --- Net admissions over the last four quarters ---------------------
+
+net_last4 <- net_type %>%
+  filter(group == "Total") %>%
+  group_by(Quarter_Year) %>%
+  summarize(net = sum(net_admissions), .groups = "drop") %>%
+  arrange(Quarter_Year) %>%
+  tail(4) %>%
+  pull(net) %>%
+  sum()
+
+# --- Average length of stay, weighted by completed stays ------------
+# Covers only offense type x severity cells with at least 10 completed
+# stays in every release year, so this is not a full-population mean.
+
+los_avg <- function(yr) {
+  los %>%
+    filter(group == "Total", release_year == yr) %>%
+    summarize(a = weighted.mean(avg_stay_months, stays_ended)) %>%
+    pull(a)
+}
+
+LOS_FIRST_YEAR <- min(los$release_year)
+
+los_first  <- los_avg(LOS_FIRST_YEAR)
+los_latest <- los_avg(LOS_AS_OF)
+
+# --- Capacity summary table -----------------------------------------
+
+capacity_summary <- proj %>%
+  filter(family == "location", kind == "actual") %>%
+  group_by(Category) %>%
+  filter(Quarter_Year == max(Quarter_Year)) %>%
+  ungroup() %>%
+  select(Category, `Current ADP` = value) %>%
+  left_join(cap, by = "Category") %>%
+  mutate(
+    `Remaining Beds`  = Capacity - `Current ADP`,
+    Utilization_Value = (`Current ADP` / Capacity) * 100,
+    Utilization       = paste0(round(Utilization_Value, 1), "%")
+  ) %>%
+  arrange(desc(`Current ADP`)) %>%
+  select(`Physical Location` = Category,
+         `Current ADP`, Capacity, `Remaining Beds`,
+         Utilization, Utilization_Value)
+
+capacity_table <- DT::datatable(
+  capacity_summary,
+  rownames = FALSE,
+  caption  = htmltools::tags$caption(
+    style = paste("caption-side: bottom; text-align: left;",
+                  "font-size: 11px; color: #667085;",
+                  "padding-top: 8px;"),
+    htmltools::HTML(
+      "<strong>Capacity data note:</strong> Data for Utah State ",
+      "Correctional Facility (USCF) are unavailable prior to 2022, ",
+      "when the prison population moved from Draper to the new ",
+      "prison. Actual capacity limits fluctuate over time; the ",
+      "values shown reflect the latest available capacity by ",
+      "location as of 2026 Q2.")
+  ),
+  options = list(
+    dom = "t", paging = FALSE, searching = FALSE, ordering = FALSE,
+    columnDefs = list(list(targets = 5, visible = FALSE))
+  )
+) %>%
+  DT::formatCurrency(
+    columns  = c("Current ADP", "Capacity", "Remaining Beds"),
+    currency = "", digits = 0, mark = ","
+  ) %>%
+  DT::formatStyle(
+    "Utilization",
+    valueColumns = "Utilization_Value",
+    backgroundColor = DT::styleInterval(c(75, 90),
+      c("#e8f1fa", "#fff0cc", "#f5d6d6")),
+    color = DT::styleInterval(c(75, 90),
+      c("#093692", "#8a5a00", "#a00000")),
+    fontWeight = "bold"
+  )
+```
+
+#  {.sidebar}
+
+### About
+
+<span style="color: #071D49">This dashboard provides five-year projections of key sub-populations within Utah’s prison population, using historical data to examine population trends and anticipate changing resource and service needs.</span>
+
+<span style="color: #565656">**Population Characteristics:** Population Characteristics: Projections for selected sub-populations, including offense type, felony degree, age, sex offender status, substance use needs, and prison admission type.</span>
+
+<span style="color: #565656">**Projection Horizon:** 5-years (through 2031 Q2)</span>
+
+<span style="color: #565656">**Understanding the Projections:** Utah’s prison population is changing in both size and composition. Understanding which sub-populations are growing, how individuals are entering prison, and how population characteristics are shifting can help inform future capacity, programming, treatment, and other resource needs. Projections are based on historical population patterns and include 80% prediction intervals to illustrate uncertainty around future population estimates. </span>
+
+<span style="color: #565656">**Source:** Utah Department of Corrections admission, release, and stint records, provided to CCJJ.</span>
+
+<span style="color: #565656"><i>Data current as of `r DATA_AS_OF`.</i></span>
+
+
+# 🏛️ Summary Report
+
+## Value Boxes {height="30%"}
+
+```{r}
+#| label: takeaway-boxes
+
+net_footer <- if (net_last4 > 0) {
+  "Intake outpaces release"
+} else {
+  "Release outpaces intake"
+}
+
+f1_footer <- if (f1_latest > f1_first) {
+  "Increasing share of higher-severity offenses"
+} else {
+  "Decreasing share of higher-severity offenses"
+}
+
+los_footer <- if (los_latest > los_first) {
+  "Longer stays drive bed demand"
+} else {
+  "Shorter stays ease bed demand"
+}
+
+body_style <- "font-size:0.78rem; line-height:1.35; opacity:0.88; margin:0 0 7px 0;"
+foot_style <- "font-size:0.72rem; font-weight:700; margin:0; opacity:0.95;"
+
+layout_column_wrap(
+  width = 1/3,
+  fixed_width = FALSE,
+  heights_equal = "row",
+  gap = "0.75rem",
+
+  value_box(
+    title = "Admissions vs releases",
+    value = comma(round(net_last4)),
+    theme = value_box_theme(bg = "#093692", fg = "#FFFFFF"),
+    tags$p(paste0("Net admissions over the four quarters through ",
+                  DATA_AS_OF, "."), style = body_style),
+    tags$p(net_footer, style = foot_style)
+  ),
+
+  value_box(
+    title = "Population composition",
+    value = paste0(round(f1_latest), "%"),
+    theme = value_box_theme(bg = "#9B1B15", fg = "#FFFFFF"),
+    tags$p(paste0("First-degree felony share of admissions in ",
+                  LATEST_FULL_YEAR, ", up from ", round(f1_first),
+                  "% in ", FIRST_YEAR, "."), style = body_style),
+    tags$p(f1_footer, style = foot_style)
+  ),
+
+  value_box(
+    title = "Length of stay",
+    value = paste0(round(los_latest, 1), " mo"),
+    theme = value_box_theme(bg = "#071D49", fg = "#FFFFFF"),
+    tags$p(paste0("Average completed stay among people released in ",
+                  LOS_AS_OF, ", vs ", round(los_first, 1), " months in ",
+                  LOS_FIRST_YEAR, "."), style = body_style),
+    tags$p(los_footer, style = foot_style)
+  )
+)
+```
+
+
+## Composition {height="70%"}
+
+```{r}
+#| label: composition-chart
+#| title: "Composition of Utah's Prison Population by Primary Offense Degree"
+
+# Figures supplied directly rather than derived: these are population
+# shares including the 2031 projection, not admissions shares, so they
+# don't come out of deg_share.
+comp <- data.frame(
+  year_label = factor(
+    rep(c("2010", "Today", "2031 (predicted)"), each = 4),
+    # plotly puts the first level at the bottom of a horizontal bar
+    levels = c("2031 (predicted)", "Today", "2010")
+  ),
+  degree = factor(
+    rep(c("Felony 1", "Felony 2", "Felony 3", "Felony Capital"), times = 3),
+    levels = c("Felony 1", "Felony 2", "Felony 3", "Felony Capital")
+  ),
+  share = c(27, 33.0, 39, 1.5,
+            40, 35.0, 24, 1.0,
+            44, 34.0, 21, 1.0)
+)
+
+# Felony 3 is too light for white text; everything else is too dark
+# for black.
+comp$txt_col <- ifelse(comp$degree == "Felony 3", "#2C1E1B", "#FFFFFF")
+
+# The widget is the chunk's last expression, with no height argument
+# and no wrapper — that is what lets it size itself to the card.
+plot_ly(
+  comp,
+  y = ~year_label,
+  x = ~share,
+  color = ~degree,
+  colors = unname(deg_colors[levels(comp$degree)]),
+  type = "bar",
+  orientation = "h",
+  text = ~if_else(share >= 7, as.character(round(share)), ""),
+  textposition = "inside",
+  insidetextanchor = "middle",
+  insidetextfont = list(color = ~txt_col, size = 14,
+                        family = "UT Industry, serif"),
+  hovertemplate = ~paste0(
+    "<b>", degree, "</b><br>",
+    year_label, "<br>",
+    share, "% of the prison population",
+    "<extra></extra>"
+  )
+) %>%
+  layout(
+    barmode = "stack",
+    bargap = 0.34,
+    font = brand_body,
+    xaxis = list(
+      title = "% of prison population",
+      ticksuffix = "%",
+      range = c(0, 100),
+      dtick = 20,
+      zeroline = FALSE,
+      gridcolor = "#E9EDF2",
+      titlefont = list(size = 12, color = "#667085")
+    ),
+    yaxis = list(
+      title = "",
+      tickfont = list(size = 13, color = "#071D49",
+                      family = "UT Industry, serif")
+    ),
+    legend = list(
+      orientation = "h",
+      traceorder = "normal",
+      x = 0, xanchor = "left",
+      y = 1.10, yanchor = "bottom",
+      font = list(size = 12),
+      title = list(text = "<b>Felony degree</b>&nbsp;&nbsp;",
+                   font = list(size = 11, color = "#071D49"))
+    ),
+    annotations = list(list(
+      x = 0, y = -0.26, xref = "paper", yref = "paper",
+      xanchor = "left", showarrow = FALSE,
+      text = paste0("First-degree felonies are projected to make up about ",
+                    "44% of the prison population by 2031, compared with ",
+                    "27% in 2010, while third-degree felonies fall from ",
+                    "39% to 21%."),
+      font = list(size = 11.5, color = "#667085",
+                  family = "Lato, sans-serif")
+    )),
+    margin = list(t = 38, b = 78, l = 150, r = 30),
+    plot_bgcolor = "#FFFFFF",
+    paper_bgcolor = "#FFFFFF"
+  ) %>%
+  config(displayModeBar = FALSE, responsive = TRUE)
+```
+
+
+# 📊 Drivers
+
+## Row {.tabset}
+
+### Offense Type
+
+```{r}
+#| label: net-type
+#| title: "Net Admissions by Primary Offense Type"
+toggle_net(net_type, primary_ofnse_typ)
+```
+
+### Offense Degree
+
+```{r}
+#| label: net-degree
+#| title: "Net Admissions by Primary Offense Degree"
+toggle_net(net_degree, primary_ofnse_degree, ncol = 2)
+```
+
+### Length of Stay
+
+```{r}
+#| label: los
+#| title: "Average Length of Stay by Offense Type and Degree"
+#| expandable: false
+toggle_los()
+```
+
+# 📈 Projections
+
+## Row {.tabset height="100%"}
+
+### Offense Type
+
+```{r}
+#| title: "Projected ADP by Primary Offense Type"
+#| padding: 10px
+proj_plot("offense_type")
+```
+
+### Offense Degree
+
+```{r}
+#| title: "Projected ADP by Offense Degree"
+#| padding: 10px
+proj_plot("offense_degree")
+```
+
+### Admission Type
+
+```{r}
+#| title: "Projected ADP by Admission Type"
+#| padding: 10px
+proj_plot("admit_type")
+```
+
+### Aging
+
+```{r}
+#| title: "Projected ADP by Age Group"
+#| padding: 10px
+proj_plot("aging")
+```
+
+### Aging — Sex Offense
+
+```{r}
+#| title: "Projected ADP by Age Group, Sex Offense Population"
+#| padding: 10px
+proj_plot("aging_so")
+```
+
+### Substance Use
+
+```{r}
+#| title: "Projected ADP by Substance Use Indicator"
+#| padding: 10px
+proj_plot("substance_use")
+```
+
+### Capacity by Location
+
+#### Row {height="68%"}
+```{r}
+#| title: "Projected ADP by Facility, Against Operational Capacity"
+#| padding: 10px
+proj_plot("location", hlines = FACILITY_CAP, note = CAP_NOTE)
+```
+
+#### Row {height="32%"}
+
+```{r}
+#| title: "Current Utilization by Facility"
+#| padding: 8px
+capacity_table
+```
+
+# 📜 Final Report
+
+## Row
+
+```{r}
+#| label: pdf-embed1
+#| echo: false
+
+# Title + PDF emitted as ONE block so the card doesn't space them apart.
+htmltools::tagList(
+  htmltools::tags$h3(
+    "Sub-Population 2026 Report",
+    style = "color:#071D49; font-family:'UT Industry', serif; font-weight:700; margin:0 0 0.85rem 0;"
+  ),
+  htmltools::tags$iframe(
+    src = "Sub-Populations-UPPP-Prison-Projections-Report.pdf",
+    width = "100%",
+    height = "100%",
+    style = "border:1px solid #ddd; display:block; min-height:72vh;"
+  )
+)
+```
+
+
+# 📖 Definitions
+
+## Row {height="30%"}
+
+```{r}
+#| label: def-intro
+#| title: "Data Definitions & Key Concepts"
+#| padding: 10px
+
+HTML(paste0('
+<table style="', TBL_RESET, ' width:100%; table-layout:fixed;
+              border-collapse:collapse; font-family:Lato,sans-serif;">
+
+  <tr style="', TBL_RESET, '">
+    <td style="', TBL_RESET, ' padding:0 18px 12px 18px;">
+      <div style="display:block; font-size:13.5px; color:#2C1E1B;
+                  line-height:1.6;">
+        This section explains the categories and measures used throughout
+        the dashboard, how each group is identified, and what that means
+        for correctional planning and resource allocation.
+      </div>
+    </td>
+  </tr>
+
+  <tr style="', TBL_RESET, '">
+    <td style="', TBL_RESET, ' padding:0 18px 0 18px;">
+      <div style="display:block; border-left:3px solid #A47217;
+                  background:#FBF8F1; padding:10px 16px; font-size:12.5px;
+                  color:#2C1E1B; line-height:1.55;">
+        <div style="display:block; margin:0 0 3px 0; color:#A47217;
+                    font-weight:700; font-size:10.5px;
+                    letter-spacing:0.06em; text-transform:uppercase;">
+          Understanding the population measures
+        </div>
+        Unless otherwise specified, every projection measure reflects
+        <b>average daily population (ADP)</b> &mdash; who is <i>in prison</i>
+        during a given quarter, not who was admitted during it. Admission
+        type, for example, describes the admission classification of the
+        people making up the standing population.
+      </div>
+    </td>
+  </tr>
+
+</table>
+'))
+```
+
+## Row {height="70%" .tabset}
+
+### Admission & Offense
+
+```{r}
+#| label: def-admission
+#| padding: 10px
+
+term_table(
+
+  term(
+    "Prison Admission Type",
+    paste("The pathway through which an individual entered the prison",
+          "system. These categories describe the composition of the prison",
+          "population by how people came into prison."),
+    paste("Admission types show the pathways through which people enter",
+          "prison, and how the composition of the population varies across",
+          "those pathways over time."),
+    bullets = c(
+      "New Court Commitment" = paste(
+        "Admitted directly from the court, not under Adult Probation and",
+        "Parole (AP&amp;P) supervision at the time of admission."),
+      "Parole Violation" = paste(
+        "Admitted following a violation of parole while under AP&amp;P",
+        "supervision."),
+      "Probation Violation" = paste(
+        "Admitted following a violation of probation while under AP&amp;P",
+        "supervision.")
+    )
+  ),
+
+  term(
+    "Primary Offense Type",
+    paste("The most serious offense associated with an individual&rsquo;s",
+          "current incarceration, grouped into broader categories such as",
+          "person, property, drug, and sex offenses."),
+    paste("Offense types describe which offenses are represented in the",
+          "prison population and how that mix shifts over time.")
+  ),
+
+  term(
+    "Felony Degree",
+    paste("The classification of the most serious offense associated with",
+          "an individual&rsquo;s current incarceration &mdash; first-,",
+          "second-, and third-degree felonies, plus other applicable",
+          "classifications."),
+    paste("Degree indicates the severity of offenses represented in the",
+          "population and identifies shifts in the distribution of severity",
+          "over time.")
+  )
+
+)
+```
+
+### Population Characteristics
+
+```{r}
+#| label: def-population
+#| padding: 10px
+
+term_table(
+
+  term(
+    "Aging Population (Age 55+)",
+    paste("Individuals age 55 or older. Age is evaluated for each period",
+          "represented in the average daily population data."),
+    paste("As the number of older people in prison changes, facilities face",
+          "different demands for health care, housing, accessibility, and",
+          "related services.")
+  ),
+
+  term(
+    "Sex Offense Population",
+    paste("Individuals whose primary offense is classified as a sex offense.",
+          "Registerable and non-registerable categories are combined for",
+          "this measure."),
+    paste("Sex offenses are the largest primary offense category in",
+          "Utah&rsquo;s prison population. Tracking it shows how a major",
+          "component of overall trends changes in size and composition,",
+          "including growth in the aging sex offense population.")
+  )
+
+)
+```
+
+### Treatment & Service Needs
+
+```{r}
+#| label: def-treatment
+#| padding: 10px
+
+term_table(
+
+  term(
+    "Substance Use",
+    paste("Identified using the Level of Service Inventory&ndash;Revised:",
+          "Need (LSI-RN) assessment. People with a substance use assessment",
+          "score of Medium or higher are included. Those without an",
+          "available assessment are reported separately as",
+          "<b>No Assessment</b>."),
+    paste("This measure describes the prevalence of identified substance use",
+          "needs in the prison population and can inform planning for",
+          "treatment, programming, and related services.")
+  )
+
+)
+```
+
+# 📝 Methodology
+
+## Row
+
+```{r}
+#| label: pdf-embed
+#| echo: false
+
+# Title + PDF emitted as ONE block so the card doesn't space them apart.
+htmltools::tagList(
+  htmltools::tags$h3(
+    "Prison Population Projection Methodology",
+    style = "color:#071D49; font-family:'UT Industry', serif; font-weight:700; margin:0 0 0.85rem 0;"
+  ),
+  htmltools::tags$iframe(
+    src = "Sub-Populations-Methodology.pdf",
+    width = "100%",
+    height = "100%",
+    style = "border:1px solid #ddd; display:block; min-height:72vh;"
+  )
+)
+```
+
+
+
+# 📜 Policy & System Changes
+
+## Row
+
+```{r}
+#| label: policy-timeline
+
+# Quarto/Bootstrap style <table> aggressively: striped rows via an inset
+# box-shadow, plus cell borders. Every cell carries a reset. Dots are
+# bullet glyphs rather than empty divs, which were being dropped.
+#
+# The whole page sits in one table, not a div: stacked divs get spread
+# apart by the card's fill container, while table rows size to content.
+
+RESET <- "background-color:transparent; box-shadow:none; border:none;"
+
+# The connector runs through the dot row as a 2px horizontal gradient.
+# First and last cells paint only their inner half so the line doesn't
+# overhang the end dots.
+line_bg <- function(pos) {
+  grad <- switch(
+    pos,
+    first = "linear-gradient(to right, rgba(0,0,0,0) 50%, #D9DDE3 50%)",
+    last  = "linear-gradient(to right, #D9DDE3 50%, rgba(0,0,0,0) 50%)",
+    "linear-gradient(#D9DDE3, #D9DDE3)"
+  )
+  paste0("background-image:", grad, ";",
+         " background-repeat:no-repeat;",
+         " background-position:center;",
+         " background-size:100% 2px;")
+}
+
+CURRENT_YEAR <- substr(DATA_AS_OF, 1, 4)
+
+ms <- list(
+  list(period = "2010&ndash;14", color = "#81D0F0", title = "Pre-JRI",
+       detail = "Trends prior to major criminal justice reform"),
+  list(period = "2015", color = "#A47217", title = "JRI",
+       detail = "Focus towards serious and violent offenders"),
+  list(period = "2020", color = "#093692", title = "COVID-19",
+       detail = "Temporary population decline driven by court delays and releases"),
+  list(period = "2022&ndash;25", color = "#007000", title = "Post-COVID shift",
+       detail = "Rapid growth paired with ongoing felony enhancements"),
+  list(period = CURRENT_YEAR, color = "#9B1B15", title = "Current population",
+       detail = "Population level reflecting cumulative policy impacts")
+)
+
+n <- length(ms)
+
+row_years <- paste0(vapply(ms, function(m) paste0(
+  '<td style="', RESET, ' width:20%; text-align:center;',
+  ' padding:0 10px 10px 10px; font-family:Lato,sans-serif; font-size:13px;',
+  ' font-weight:700; color:#2C1E1B;">', m$period, '</td>'
+), character(1)), collapse = "")
+
+row_dots <- paste0(vapply(seq_len(n), function(i) {
+  pos <- if (i == 1) "first" else if (i == n) "last" else "mid"
+  paste0(
+    '<td style="', RESET, ' text-align:center; padding:0; ', line_bg(pos), '">',
+    '<span style="display:inline-block; color:', ms[[i]]$color,
+    '; font-size:22px; line-height:1;">&#9679;</span></td>'
+  )
+}, character(1)), collapse = "")
+
+row_text <- paste0(vapply(ms, function(m) paste0(
+  '<td style="', RESET, ' vertical-align:top; text-align:center;',
+  ' padding:14px 14px 0 14px;">',
+    '<div style="display:block; font-family:\'UT Industry\',serif;',
+    ' font-size:15px; color:#071D49; line-height:1.25; margin-bottom:6px;">',
+    m$title, '</div>',
+    '<div style="display:block; color:#667085; font-size:11.5px;',
+    ' line-height:1.45;">', m$detail, '</div>',
+  '</td>'
+), character(1)), collapse = "")
+
+HTML(paste0('
+<table style="', RESET, ' width:100%; table-layout:fixed;
+              border-collapse:collapse;">
+
+  <tr style="', RESET, '">
+    <td style="', RESET, ' padding:2px 6px 26px 6px;
+               font-family:\'UT Industry\',serif; font-size:30px;
+               font-weight:700; color:#A47217; line-height:1.15;">
+      Policy &amp; System Changes
+    </td>
+  </tr>
+
+  <tr style="', RESET, '">
+    <td style="', RESET, ' padding:0 6px 22px 6px; color:#2C1E1B;
+               font-size:14px; line-height:1.6;">
+      <div style="display:block; margin-bottom:18px;">
+        Utah has made substantial changes to sentencing and corrections policy,
+        including the Justice Reinvestment Initiative (JRI) in 2015. The goal
+        was to focus prison resources on serious and violent offenders while
+        reducing incarceration for lower-level offenses.
+      </div>
+      <div style="display:block;">
+        Since JRI, a significant number of additional policy changes and
+        legislative enhancements have continued to shape who enters prison and
+        how long they stay. In recent years, the prison population has continued
+        to grow despite a slow down in new prison admissions,
+        <b>reflecting fewer releases, longer length of stay, and hence an aging
+        population.</b>
+      </div>
+    </td>
+  </tr>
+
+  <tr style="', RESET, '">
+    <td style="', RESET, ' padding:38px 6px 26px 6px;
+               border-top:2px solid #C6D0BE;
+               font-family:\'UT Industry\',serif; font-size:17px;
+               font-weight:700; color:#071D49;">
+      Utah Prison Policy Population Milestones
+    </td>
+  </tr>
+
+  <tr style="', RESET, '">
+    <td style="', RESET, ' padding:0 6px 0 6px;">
+      <table style="', RESET, ' width:100%; table-layout:fixed;
+                    border-collapse:collapse;">
+        <tr style="', RESET, '">', row_years, '</tr>
+        <tr style="', RESET, '">', row_dots,  '</tr>
+        <tr style="', RESET, '">', row_text,  '</tr>
+      </table>
+    </td>
+  </tr>
+
+</table>
+'))
+```
+

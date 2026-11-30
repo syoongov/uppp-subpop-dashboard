@@ -1,0 +1,131 @@
+---
+title: ""
+format:
+  html:
+    theme: [sandstone, custom-june4.scss]
+    css: custom-june4.scss
+    toc: true
+    toc-location: right
+    page-layout: full
+    title-block-banner: false
+---
+
+
+<header style="text-align: center; padding: 40px 0; border-bottom: 1px solid #e0e0e0; margin-bottom: 40px;">
+  <a href="https://justice.utah.gov/" target="_blank" style="text-decoration: none;">
+    <img src="images/CCJJ_Logo_1.png" alt="Utah Commission on Criminal &amp; Juvenile Justice" style="max-height: 120px; margin-bottom: 20px;">
+  </a>
+  <h1 style="color: #071D49; margin: 0; font-size: 2.3rem; font-weight: 600; font-family: 'UT Industry', serif;">
+    Utah Prison Sub-Population Projections
+  </h1>
+  <p style="color: #667085; margin: 8px 0 0 0; font-size: 1.05rem;">
+    Composition, Drivers, and Resource Needs
+  </p>
+</header>
+
+
+### 🫱🏼‍🫲🏾 Acknowledgements
+
+The Utah Prison Projection Project (UPPP) is a collaborative effort between the Utah Department of Corrections (UDC) and the Commission on Criminal and Juvenile Justice. We are grateful to UDC for their partnership, expertise, and for providing the data that underpins this project.
+
+
+## Dashboard Features
+
+**Welcome to the Utah Sub-Population Prison Population Projections Dashboard.**
+
+This data tool complements DOCJ's overall prison population projections dashboard by providing a more detailed look at the composition of Utah's prison population and the subgroups that contribute to projected population changes.
+
+While the overall dashboard focuses on the overall size, capacity, and projected growth of the prison population, this data tool examines how different population groups and offense characteristics contribute to its overall composition and trends. Together, these tools provide information to support correctional planning, resource allocation, and policy decisions.
+
+Hover over charts to explore the data and use available filters to examine specific population groups.
+
+
+### Research Plan and Process
+
+![From data to planning: forecasting key sub-populations driving Utah's prison growth](images/research-process.png){style="width: 100%; max-width: 1000px; margin: 20px auto 40px auto; display: block;"}
+
+
+---
+
+### 1. [🏛 Overview](subpopulations.html#overview)
+
++ **Population snapshots** — Visualize the current prison population and its projected size and composition over the next five years, highlighting major changes and the overall direction of population trends.
+
++ **Net admissions over time** — Examine the balance of admissions and releases and how these population flows contribute to overall growth or decline.
+
+
+### 2. [📈 Projections](subpopulations.html#projections)
+
+Explore five-year quarterly population projections through 2031 Q2, with downloadable data tables and projections organized into the following areas:
+
+#### Admissions & Offense Characteristics
+
++ **Prison admission type** — Examine the composition of Utah's prison population by admission type, including the pathways through which individuals enter prison (e.g., new commitments, parole violations, and probation violations) and how these admission types change over time.
+
++ **Primary offense type** — Projected population by primary offense category, helping identify which offense groups are expected to contribute to future population growth.
+
++ **Offense severity** — Projected population by felony degree, highlighting potential shifts in the severity of the prison population.
+
+#### Population Characteristics
+
++ **Aging population** — Projected trends among individuals aged 55 and older, supporting planning for the needs and resources associated with an aging and increasingly complex prison population.
+
++ **Aging sex offender population** — Projected trends in the aging sex offender population, the largest overall offense category.
+
+#### Treatment & Service Needs
+
++ **Substance use and behavioral health** — Projected trends in populations with substance use (SU) and behavioral health needs to help inform future treatment and service planning.
+
+#### Capacity by Location
+
++ **Capacity by location** — Projected trends in populations by physical location to help inform planning and capacity limits.
+
+::: {style="background: #F6F8F4; border-left: 3px solid #C6D0BE; padding: 12px 18px; margin: 20px 0; font-size: 0.95rem;"}
+Gender filters are available for applicable projections to view total, male, and female populations.
+:::
+
+
+### 3. [↕️ Trends](subpopulations.html#drivers)
+
+Explore historical patterns in prison population flows and time served to better understand the factors contributing to population growth and changing capacity needs:
+
++ **Net admissions by offense type and degree** — Examine quarterly admissions relative to releases by primary offense type and felony degree to identify which offense groups contribute to population growth or decline.
+
++ **Length of stay by offense type and degree** — Examine average time served across primary offense types and felony degrees to understand how time served contributes to population size and capacity needs.
+
+::: {style="background: #F6F8F4; border-left: 3px solid #C6D0BE; padding: 12px 18px; margin: 20px 0; font-size: 0.95rem;"}
+Gender filters are available for both analyses to compare total, male, and female populations.
+:::
+
+
+### 4. [📝 Methodology](subpopulations.html#methodology)
+
++ **Data and projection methods** — Review documentation of data sources, model specifications, assumptions, and methods used to develop the population projections, including guidance for interpreting the results.
+
+
+---
+
+### 💡 Tips for Using the Dashboard
+
+::: {.tutorial-grid style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin: 30px 0;"}
+
+::: {.tutorial-step style="background: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);"}
+![Click Expand](images/expand.png){style="width: 100%; border-radius: 4px; margin-bottom: 15px;"}
+
+**Click Expand**
+Expand any plot/table by hovering over the plot and clicking on the arrows in the corner of each plot.
+:::
+
+::: {.tutorial-step style="background: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);"}
+![Download Plots](images/download.png){style="width: 100%; border-radius: 4px; margin-bottom: 15px;"}
+
+**Download Plots**
+Download any plot by hovering/clicking the camera icon on each plot.
+:::
+
+:::
+
+
+### 📧 Contact
+
+Email us with any questions or comments:

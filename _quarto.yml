@@ -1,0 +1,6 @@
+project:
+  type: default
+  output-dir: _site
+  execute-dir: project
+  render:
+    - subpopulations.qmd

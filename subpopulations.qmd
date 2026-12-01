@@ -201,7 +201,9 @@ toggle_net <- function(dat, facet_col, ncol = 3) {
     trend_theme +
     theme(legend.position = "none")
 
-  pl <- ggplotly(p, tooltip = "text") %>% layout(showlegend = FALSE)
+  pl <- ggplotly(p, tooltip = "text") %>%
+    layout(showlegend = FALSE) %>%
+    auto_ticks(n_panels)
 
   add_group_buttons(pl, group_of(trace_names(pl), GRPS), GRPS, n_panels)
 }
@@ -298,7 +300,6 @@ toggle_los <- function(ncol = 3, groups = c("Total", "Male")) {
     ))
 }
 
-
 # --- Projections ----------------------------------------------------
 
 PROJ_NOTE <- paste("Solid = observed · dashed = projected ·",
@@ -345,39 +346,27 @@ proj_plot <- function(fam, ncol = NULL, free_y = TRUE,
     scale_colour_manual(values = grp_color, breaks = grps) +
     scale_fill_manual(values = grp_color, breaks = grps) +
     scale_linetype_manual(values = c(actual = "solid", forecast = "22")) +
-    # Zero floor the same way toggle_los() does it. A scale_y_continuous
-    # with limits = c(0, NA) and a labels function is what was eating
-    # the tick labels on the free_y panels.
+    # Zero floor the way toggle_los() does it. A scale_y_continuous with
+    # limits = c(0, NA) plus a labels function was eating the tick
+    # labels on the free_y panels.
     expand_limits(y = 0) +
     labs(x = NULL, y = "Average Daily Population",
          colour = NULL, linetype = NULL, fill = NULL) +
     trend_theme +
     theme(legend.position = "none")
 
-    pl <- ggplotly(p, tooltip = c("x", "y"))
+  pl <- ggplotly(p, tooltip = c("x", "y"))
 
-  pl <- pl %>% layout(showlegend = FALSE)
+  pl <- pl %>% layout(showlegend = FALSE) %>% auto_ticks(npan)
 
   ax <- c("yaxis", if (npan > 1) paste0("yaxis", 2:npan))
-
-  # ggplotly bakes in tickvals computed across all three groups. Once a
-  # button autoranges a panel to Female's much smaller range, almost none
-  # of those positions fall inside it and the labels vanish. Hand tick
-  # generation back to plotly so it recomputes for whatever range is
-  # showing. Guarded: writing to an axis ggplotly never created makes a
-  # domainless axis that eats the panel.
-  for (a in ax) {
-    if (!is.null(pl$x$layout[[a]])) {
-      pl$x$layout[[a]]$tickmode <- "auto"
-      pl$x$layout[[a]]$tickvals <- NULL
-      pl$x$layout[[a]]$ticktext <- NULL
-    }
-  }
 
   if (length(grps) > 1) {
     tg <- group_of(trace_names(pl), grps)
     pl <- add_group_buttons(pl, tg, grps, npan, start = "Total")
 
+    # Keep the zero floor when the buttons autorange each panel. Set in
+    # the button args, never on the axis object itself.
     zero <- setNames(as.list(rep("tozero", length(ax))),
                      paste0(ax, ".rangemode"))
 
@@ -400,7 +389,8 @@ proj_plot <- function(fam, ncol = NULL, free_y = TRUE,
 # distributes a card's height across stacked block children, which makes
 # them overlap. Table rows size to their content instead. Every cell
 # carries the reset — Bootstrap stripes rows with an inset box-shadow
-# and adds cell borders.
+# and adds cell borders, and Quarto adds its own rules to bare tables,
+# which the .def-table class in custom-june4.scss strips.
 
 TBL_RESET <- "background-color:transparent; box-shadow:none; border:none;"
 
@@ -445,12 +435,12 @@ term <- function(name, body, why, bullets = NULL) {
   )
 }
 
-
 # Wraps a set of term() rows in the table shell.
 term_table <- function(...) {
   HTML(paste0(
-    '<table style="', TBL_RESET, ' width:100%; table-layout:fixed;
-                   border-collapse:collapse; font-family:Lato,sans-serif;">',
+    '<table class="def-table" style="', TBL_RESET, ' width:100%;
+                   table-layout:fixed; border-collapse:collapse;
+                   font-family:Lato,sans-serif;">',
     paste0(..., collapse = ""),
     '</table>'
   ))
@@ -507,6 +497,11 @@ LOCATION_LABELS <- c(
   "Jail" = "County Jails"
 )
 
+# The three source files end at different quarters, so without this a
+# group toggle changes where the observed line stops. Trim the actuals
+# to the earliest quarter they all share.
+ACTUALS_THROUGH <- yearquarter("2026 Q2")
+
 proj <- read.csv("data/subpop_projections_2026.csv",
                  stringsAsFactors = FALSE) %>%
   mutate(Quarter_Year = yearquarter(as.character(Quarter_Year)),
@@ -514,7 +509,14 @@ proj <- read.csv("data/subpop_projections_2026.csv",
          group        = trimws(group),
          Category     = ifelse(family == "location",
                                recode(Category, !!!LOCATION_LABELS),
-                               Category))
+                               Category)) %>%
+  filter(kind == "forecast" | Quarter_Year <= ACTUALS_THROUGH)
+
+proj %>%
+  filter(kind == "actual") %>%
+  group_by(family, group) %>%
+  summarise(last = max(Quarter_Year), .groups = "drop") %>%
+  print(n = 20)
 
 cap <- read.csv("data/subpop_capacity_2026.csv",
                 stringsAsFactors = FALSE) %>%
@@ -987,7 +989,7 @@ htmltools::tagList(
 
 # 📖 Definitions
 
-## Row {height="30%"}
+## Row {height="35%"}
 
 ```{r}
 #| label: def-intro
@@ -1035,7 +1037,7 @@ HTML(paste0('
 ```
 
 
-## Row {height="70%" .tabset}
+## Row {height="65%" .tabset}
 
 ### Admission & Offense
 

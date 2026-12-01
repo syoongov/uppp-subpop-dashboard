@@ -987,12 +987,13 @@ htmltools::tagList(
 
 # 📖 Definitions
 
-## Row {height="24%"}
+## Row {height="30%"}
 
 ```{r}
 #| label: def-intro
 #| title: "Data Definitions & Key Concepts"
 #| padding: 14px
+#| expandable: false
 
 HTML(paste0('
 <table class="def-table" style="', TBL_RESET, ' width:100%;
@@ -1034,7 +1035,7 @@ HTML(paste0('
 ```
 
 
-## Row {height="76%" .tabset}
+## Row {height="70%" .tabset}
 
 ### Admission & Offense
 

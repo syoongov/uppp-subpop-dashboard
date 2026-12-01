@@ -2,5 +2,10 @@ project:
   type: default
   output-dir: _site
   execute-dir: project
+  resources:
+  - data/
+  - fonts/
+  - Sub-Populations-Methodology.pdf
+  - Sub-Populations-UPPP-Prison-Projections-Report.pdf
   render:
     - subpopulations.qmd

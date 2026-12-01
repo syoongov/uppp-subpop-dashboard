@@ -239,3 +239,23 @@ table.dataTable tbody tr:hover {
   color: #2C1E1B !important;
 }
 
+/*-- scss:rules --*/
+
+// The Definitions page is built from bare <table> elements so Quarto's
+// fill container can't spread the stacked blocks apart. Quarto styles
+// bare tables with its own rules and borders, which outrank the inline
+// reset — strip them here. Scoped to .def-table so the DT capacity
+// table keeps its own styling.
+.def-table,
+.def-table tr,
+.def-table td,
+.def-table th {
+  border: none !important;
+  border-top: none !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+  background-color: transparent !important;
+}
+
+.def-table td { padding-top: 0; }
+

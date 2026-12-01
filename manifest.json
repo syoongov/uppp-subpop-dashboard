@@ -3381,10 +3381,13 @@
   },
   "files": {
     "_quarto.yml": {
-      "checksum": "ac0599eeee0d6b1081e1d2069c8ed371"
+      "checksum": "835e623a000bd73e7146c7bdbdaaecc8"
+    },
+    ".gitignore.save": {
+      "checksum": "b436e942ca6e2b14afc155a5aa6a4d89"
     },
     "custom-june4.scss": {
-      "checksum": "7f64bdc4383a27d4d0e719d12db395cb"
+      "checksum": "2d809d867c171f0f41098462d03ad0d8"
     },
     "data/subpop_capacity_2026.csv": {
       "checksum": "e9c06788746b319b6d974cc25b0bad17"
@@ -3459,7 +3462,7 @@
       "checksum": "4d083b8d314f65d91b0d0b4f27d6a002"
     },
     "subpopulations.qmd": {
-      "checksum": "a25e96906d937452c39e79c3e0ce3a47"
+      "checksum": "a55a9a689c230b3679124e9719802273"
     }
   },
   "users": null

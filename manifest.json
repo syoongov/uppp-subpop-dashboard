@@ -2577,22 +2577,22 @@
         "Package": "rstudioapi",
         "Title": "Safely Access the RStudio API",
         "Description": "Access the RStudio API (if available) and provide informative error\n    messages when it's not.",
-        "Version": "0.17.1",
+        "Version": "0.19.0",
         "Authors@R": "c(\n    person(\"Kevin\", \"Ushey\", role = c(\"aut\", \"cre\"), email = \"kevin@rstudio.com\"),\n    person(\"JJ\", \"Allaire\", role = c(\"aut\"), email = \"jj@posit.co\"),\n    person(\"Hadley\", \"Wickham\", role = c(\"aut\"), email = \"hadley@posit.co\"),\n    person(\"Gary\", \"Ritchie\", role = c(\"aut\"), email = \"gary@posit.co\"),\n    person(family = \"RStudio\", role = \"cph\")\n    )",
         "Maintainer": "Kevin Ushey <kevin@rstudio.com>",
         "License": "MIT + file LICENSE",
         "URL": "https://rstudio.github.io/rstudioapi/,\nhttps://github.com/rstudio/rstudioapi",
         "BugReports": "https://github.com/rstudio/rstudioapi/issues",
-        "RoxygenNote": "7.3.2",
-        "Suggests": "testthat, knitr, rmarkdown, clipr, covr",
+        "Suggests": "testthat, knitr, rmarkdown, clipr, covr, curl, jsonlite, R6,\nwithr",
         "VignetteBuilder": "knitr",
         "Encoding": "UTF-8",
+        "Config/roxygen2/version": "8.0.0",
         "NeedsCompilation": "no",
-        "Packaged": "2024-10-22 20:55:52 UTC; kevin",
+        "Packaged": "2026-06-11 21:44:33 UTC; kevin",
         "Author": "Kevin Ushey [aut, cre],\n  JJ Allaire [aut],\n  Hadley Wickham [aut],\n  Gary Ritchie [aut],\n  RStudio [cph]",
         "Repository": "CRAN",
-        "Date/Publication": "2024-10-22 22:40:02 UTC",
-        "Built": "R 4.5.0; ; 2025-01-21 00:24:34 UTC; unix"
+        "Date/Publication": "2026-06-11 23:10:02 UTC",
+        "Built": "R 4.5.2; ; 2026-06-12 01:20:42 UTC; unix"
       }
     },
     "rvest": {
@@ -3383,6 +3383,9 @@
     "_quarto.yml": {
       "checksum": "ac0599eeee0d6b1081e1d2069c8ed371"
     },
+    "custom-june4.scss": {
+      "checksum": "7f64bdc4383a27d4d0e719d12db395cb"
+    },
     "data/subpop_capacity_2026.csv": {
       "checksum": "e9c06788746b319b6d974cc25b0bad17"
     },
@@ -3448,6 +3451,12 @@
     },
     "index.qmd": {
       "checksum": "84712b02814ac193393bc1280ab15a6c"
+    },
+    "Sub-Populations-Methodology.pdf": {
+      "checksum": "c17c239a8e4bcdffc2003e527112594d"
+    },
+    "Sub-Populations-UPPP-Prison-Projections-Report.pdf": {
+      "checksum": "4d083b8d314f65d91b0d0b4f27d6a002"
     },
     "subpopulations.qmd": {
       "checksum": "a25e96906d937452c39e79c3e0ce3a47"

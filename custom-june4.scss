@@ -1,0 +1,241 @@
+/*-- scss:defaults --*/
+
+// ADDED: load Lato for body text
+@import url("https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap");
+
+// =====================================================================
+//  STATE BRAND PALETTE  (colors only — layout/structure left untouched)
+// =====================================================================
+// PRIMARY ("the storefront" — unified state-level look)
+$brand-black:    #000000;
+$brand-navy:     #071D49;
+$brand-blue:     #093692;
+$brand-sky:      #81D0F0;
+$brand-white:    #FFFFFF;
+
+// SECONDARY (division / program / initiative + campaign materials)
+$brand-brown:    #2C1E1B;
+$brand-gold:     #A47217;
+$brand-green:    #007000;
+$brand-sage:     #C6D0BE;   // was "#C6DOBE" in spec — O -> 0 (hex must be 0-9/A-F)
+$brand-bluegray: #A6C4CA;
+$brand-red:      #9B1B15;
+
+// ---------------------------------------------------------------------
+//  Theme color mapping (navbar bg, headings, links, active tab follow
+//  $primary; the theme keeps WHITE navbar text -> high contrast).
+// ---------------------------------------------------------------------
+$primary:    $brand-blue;    // #093692 medium blue
+$secondary:  $brand-navy;
+$body-bg:    $brand-white;
+$body-color: #353535;
+
+// ---------------------------------------------------------------------
+//  FONTS — UT Industry for headings/titles, Lato for body text everywhere
+// ---------------------------------------------------------------------
+$headings-font-family: "UT Industry", system-ui, -apple-system, sans-serif;
+$headings-font-weight: 700;
+$font-family-base: "Lato", system-ui, -apple-system, sans-serif;   // ADDED: body = Lato
+
+/*-- scss:rules --*/
+// Two full-screen controls render per card — one on the card itself,
+// one on the fill container inside it. Keep the inner one.
+.card > [class*="full-screen-enter"],
+.card > .bslib-full-screen-enter {
+  display: none !important;
+}
+
+// Self-hosted brand face (Option B). WOFF2 preferred, TTF fallback so it
+// works today even if you haven't converted to web format yet.
+@font-face {
+  font-family: "UT Industry";
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/UTIndustry-Regular.woff") format("woff"),
+       url("fonts/UTIndustry-Regular.ttf")   format("truetype");
+}
+@font-face {
+  font-family: "UT Industry";
+  font-weight: 500;
+  font-display: swap;
+  src: url("fonts/UTIndustry-Medium.woff") format("woff"),
+       url("fonts/UTIndustry-Medium.ttf")   format("truetype");
+}
+@font-face {
+  font-family: "UT Industry";
+  font-weight: 700;
+  font-display: swap;
+  src: url("fonts/UTIndustry-Bold.woff") format("woff"),
+       url("fonts/UTIndustry-Bold.ttf")   format("truetype");
+}
+@font-face {
+  font-family: "UT Industry";
+  font-weight: 800;
+  font-display: swap;
+  src: url("fonts/UTIndustry-Heavy.woff") format("woff"),
+       url("fonts/UTIndustry-Heavy.ttf")   format("truetype");
+}
+
+// Dashboard title bar and card headers aren't h1-h6, so point them at
+// the brand face explicitly.
+.navbar-title,
+.navbar-brand,
+.card-header,
+.card-title {
+  font-family: "UT Industry", system-ui, -apple-system, sans-serif;
+  color: $brand-navy;
+  font-weight: 700;
+}
+
+// Put the navbar title back to the light theme color
+.navbar .navbar-brand,
+.navbar .navbar-title {
+  color: #e9ecef;
+  font-weight: 600;   // or 400 if you don't want it bold
+}
+
+// ---------------------------------------------------------------------
+//  Original component rules (unchanged — no sizing/height rules)
+// ---------------------------------------------------------------------
+.navbar {
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.card {
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  border: none;
+  margin-bottom: 1rem;
+}
+
+.value-box {
+  border: none;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.tab-content {
+  padding: 1rem;
+}
+
+.datatable-container {
+  padding: 1rem;
+  background: $brand-white;
+  border-radius: 4px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+table.dataTable,
+table.dataTable th,
+table.dataTable td {
+  font-family: "UT Industry", serif;
+}
+
+@media (max-width: 768px) {
+  .value-box {
+    margin-bottom: 1rem;
+  }
+  .tab-content {
+    padding: 0.5rem;
+  }
+}
+
+/* custom-june4.scss */
+.tab-content,
+.tab-pane {
+  height: 100%;
+}
+.tab-content .html-fill-container,
+.tab-content .plotly.html-widget {
+  height: 100% !important;
+}
+
+/* custom-june4.scss */
+.header { margin: 0 0 0.5rem 0; }
+.header h3 { margin: 0; }
+
+
+/* Always-visible, branded "expand to full screen" control on cards */
+.bslib-card .bslib-full-screen-enter {
+  display: inline-flex !important;
+  opacity: 0.55 !important;            /* subtle, not attention-grabbing */
+  background-color: #e0e0e0;           /* light grey */
+  color: #555;
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-family: "Lato", sans-serif;
+  font-size: 0.72rem;
+  box-shadow: none;
+}
+.bslib-card .bslib-full-screen-enter:hover {
+  opacity: 1 !important;
+  background-color: #cfcfcf;           /* slightly darker on hover */
+}
+.bslib-card .bslib-full-screen-enter::after {
+  content: "Expand";
+  margin-left: 5px;
+}
+
+.bslib-value-box .bslib-full-screen-enter {
+  display: none !important;
+}
+
+/* ============================================================
+   Projection table — match the interactive version's styling
+   Targets DT (datatable) output. Hex values are your brand vars:
+   #071D49 navy · #2C1E1B brown · #A6C4CA bluegray · #C6D0BE sage
+   ============================================================ */
+
+/* Title (DT caption) */
+table.dataTable caption,
+.dataTables_wrapper caption {
+  caption-side: top;
+  text-align: left;
+  padding: 0 0 .35rem 0;
+  color: #071D49;
+  font-family: "UT Industry", serif;
+  font-weight: 700;
+  font-size: 1.35rem;
+}
+
+/* Header: bold text + bluegray underline, no fill */
+table.dataTable thead th {
+  background: transparent !important;
+  color: #2C1E1B;
+  font-family: "UT Industry", serif;
+  font-weight: 700;
+  border-top: none !important;
+  border-bottom: 2px solid #A6C4CA !important;
+}
+
+/* Body: roomy rows + faint sage stripe */
+table.dataTable tbody td {
+  padding: 8px 10px;
+  border-top: none;
+}
+table.dataTable.stripe tbody tr.odd,
+table.dataTable.display tbody tr.odd,
+table.dataTable tbody tr:nth-of-type(even) {
+  background-color: rgba(198, 208, 190, .25);   /* sage @ 25% */
+}
+table.dataTable tbody tr:hover {
+  background-color: rgba(166, 196, 202, .30);   /* bluegray @ 30% */
+}
+
+/* Download / CSV / Excel / Copy buttons (DT Buttons extension) */
+.dt-buttons .dt-button,
+.dt-button {
+  background: #e9eef0 !important;
+  color: #071D49 !important;
+  font-family: "Lato", sans-serif !important;
+  font-size: .78rem !important;
+  border: none !important;
+  border-radius: 6px !important;
+  padding: 4px 12px !important;
+  margin: 0 6px 8px 0 !important;
+  box-shadow: none !important;
+}
+.dt-buttons .dt-button:hover,
+.dt-button:hover {
+  background: #A6C4CA !important;
+  color: #2C1E1B !important;
+}
+

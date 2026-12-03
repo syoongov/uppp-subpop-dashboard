@@ -964,39 +964,6 @@ pb
 ```
 
 
-# 📊 Drivers
-
-## Row {.tabset}
-
-### Offense Type
-
-```{r}
-#| label: net-type
-#| title: "Net Admissions by Primary Offense Type"
-#| expandable: false
-toggle_net(net_type, primary_ofnse_typ)
-```
-
-### Offense Degree
-
-```{r}
-#| label: net-degree
-#| title: "Net Admissions by Primary Offense Degree"
-#| expandable: false
-toggle_net(net_degree, primary_ofnse_degree, ncol = 2)
-```
-
-### Length of Stay
-
-```{r}
-#| label: los
-#| title: "Average Length of Stay by Offense Type and Degree"
-#| expandable: false
-
-# toggle_los()
-los_plot()
-```
-
 # 📈 Projections
 
 ## Row {.tabset height="100%"}
@@ -1075,6 +1042,41 @@ proj_plot("location", hlines = FACILITY_CAP, note = CAP_NOTE)
 capacity_table
 ```
 
+
+# 📊 Drivers
+
+## Row {.tabset}
+
+### Offense Type
+
+```{r}
+#| label: net-type
+#| title: "Net Admissions by Primary Offense Type"
+#| expandable: false
+toggle_net(net_type, primary_ofnse_typ)
+```
+
+### Offense Degree
+
+```{r}
+#| label: net-degree
+#| title: "Net Admissions by Primary Offense Degree"
+#| expandable: false
+toggle_net(net_degree, primary_ofnse_degree, ncol = 2)
+```
+
+### Length of Stay
+
+```{r}
+#| label: los
+#| title: "Average Length of Stay by Offense Type and Degree"
+#| expandable: false
+
+# toggle_los()
+los_plot()
+```
+
+
 # 📜 Summary Report
 
 ## Row
@@ -1120,294 +1122,5 @@ htmltools::tagList(
     style = "border:1px solid #ddd; display:block; min-height:72vh;"
   )
 )
-```
-
-# 📖 Definitions
-
-## Row {height="35%"}
-
-```{r}
-#| label: def-intro
-#| title: "Data Definitions & Key Concepts"
-#| padding: 14px
-#| expandable: false
-
-HTML(paste0('
-<table class="def-table" style="', TBL_RESET, ' width:100%;
-              table-layout:fixed; border-collapse:collapse;
-              font-family:Lato,sans-serif;">
-
-  <tr style="', TBL_RESET, '">
-    <td style="', TBL_RESET, ' padding:4px 22px 16px 22px;">
-      <div style="display:block; font-size:15px; color:#2C1E1B;
-                  line-height:1.7;">
-        This section explains the categories and measures used throughout
-        the dashboard, how each group is identified, and what that means
-        for correctional planning and resource allocation.
-      </div>
-    </td>
-  </tr>
-
-  <tr style="', TBL_RESET, '">
-    <td style="', TBL_RESET, ' padding:0 22px 4px 22px;">
-      <div style="display:block; border-left:3px solid #A47217;
-                  background:#FBF8F1; padding:14px 20px; font-size:14px;
-                  color:#2C1E1B; line-height:1.65;">
-        <div style="display:block; margin:0 0 5px 0; color:#A47217;
-                    font-weight:700; font-size:11px;
-                    letter-spacing:0.06em; text-transform:uppercase;">
-          Understanding the population measures
-        </div>
-        Unless otherwise specified, every projection measure reflects
-        <b>average daily population (ADP)</b> &mdash; who is <i>in prison</i>
-        during a given quarter, not who was admitted during it. Admission
-        type, for example, describes the admission classification of the
-        people making up the standing population.
-      </div>
-    </td>
-  </tr>
-
-</table>
-'))
-```
-
-
-## Row {height="65%" .tabset}
-
-### Admission & Offense
-
-```{r}
-#| label: def-admission
-#| padding: 10px
-#| expandable: false
-
-term_table(
-
-  term(
-    "Prison Admission Type",
-    paste("The pathway through which an individual entered the prison",
-          "system. These categories describe the composition of the prison",
-          "population by how people came into prison."),
-    paste("Admission types show the pathways through which people enter",
-          "prison, and how the composition of the population varies across",
-          "those pathways over time."),
-    bullets = c(
-      "New Court Commitment" = paste(
-        "Admitted directly from the court, not under Adult Probation and",
-        "Parole (AP&amp;P) supervision at the time of admission."),
-      "Parole Violation" = paste(
-        "Admitted following a violation of parole while under AP&amp;P",
-        "supervision."),
-      "Probation Violation" = paste(
-        "Admitted following a violation of probation while under AP&amp;P",
-        "supervision.")
-    )
-  ),
-
-  term(
-    "Primary Offense Type",
-    paste("The most serious offense associated with an individual&rsquo;s",
-          "current incarceration, grouped into broader categories such as",
-          "person, property, drug, and sex offenses."),
-    paste("Offense types describe which offenses are represented in the",
-          "prison population and how that mix shifts over time.")
-  ),
-
-  term(
-    "Felony Degree",
-    paste("The classification of the most serious offense associated with",
-          "an individual&rsquo;s current incarceration &mdash; first-,",
-          "second-, and third-degree felonies, plus other applicable",
-          "classifications."),
-    paste("Degree indicates the severity of offenses represented in the",
-          "population and identifies shifts in the distribution of severity",
-          "over time.")
-  )
-
-)
-```
-
-### Population Characteristics
-
-```{r}
-#| label: def-population
-#| padding: 10px
-
-term_table(
-
-  term(
-    "Aging Population (Age 55+)",
-    paste("Individuals age 55 or older. Age is evaluated for each period",
-          "represented in the average daily population data."),
-    paste("As the number of older people in prison changes, facilities face",
-          "different demands for health care, housing, accessibility, and",
-          "related services.")
-  ),
-
-  term(
-    "Sex Offense Population",
-    paste("Individuals age 55 and older whose primary offense is classified as a ",
-          "sex offense. Registerable and non-registerable categories are combined ",
-          "for this measure."),
-    paste("Sex offenses are the largest primary offense category in",
-          "Utah&rsquo;s prison population. Tracking it shows how a major",
-          "component of overall trends changes in size and composition,",
-          "including growth in the aging sex offense population.")
-  )
-
-)
-```
-
-### Treatment & Service Needs
-
-```{r}
-#| label: def-treatment
-#| padding: 10px
-
-term_table(
-
-  term(
-    "Substance Use",
-    paste("Identified using the Level of Service Inventory&ndash;Revised:",
-          "Need (LSI-RN) assessment. People with a substance use assessment",
-          "score of Medium or higher are included. Those without an",
-          "available assessment are reported separately as",
-          "<b>No Assessment</b>."),
-    paste("This measure describes the prevalence of identified substance use",
-          "needs in the prison population and can inform planning for",
-          "treatment, programming, and related services.")
-  )
-
-)
-```
-
-
-# 📜 Policy & System Changes
-
-## Row
-
-```{r}
-#| label: policy-timeline
-
-# Quarto/Bootstrap style <table> aggressively: striped rows via an inset
-# box-shadow, plus cell borders. Every cell carries a reset. Dots are
-# bullet glyphs rather than empty divs, which were being dropped.
-#
-# The whole page sits in one table, not a div: stacked divs get spread
-# apart by the card's fill container, while table rows size to content.
-
-RESET <- "background-color:transparent; box-shadow:none; border:none;"
-
-# The connector runs through the dot row as a 2px horizontal gradient.
-# First and last cells paint only their inner half so the line doesn't
-# overhang the end dots.
-line_bg <- function(pos) {
-  grad <- switch(
-    pos,
-    first = "linear-gradient(to right, rgba(0,0,0,0) 50%, #D9DDE3 50%)",
-    last  = "linear-gradient(to right, #D9DDE3 50%, rgba(0,0,0,0) 50%)",
-    "linear-gradient(#D9DDE3, #D9DDE3)"
-  )
-  paste0("background-image:", grad, ";",
-         " background-repeat:no-repeat;",
-         " background-position:center;",
-         " background-size:100% 2px;")
-}
-
-CURRENT_YEAR <- substr(DATA_AS_OF, 1, 4)
-
-ms <- list(
-  list(period = "2010&ndash;14", color = "#81D0F0", title = "Pre-JRI",
-       detail = "Trends prior to major criminal justice reform"),
-  list(period = "2015", color = "#A47217", title = "JRI",
-       detail = "Focus towards serious and violent offenders"),
-  list(period = "2020", color = "#093692", title = "COVID-19",
-       detail = "Temporary population decline driven by court delays and releases"),
-  list(period = "2022&ndash;25", color = "#007000", title = "Post-COVID shift",
-       detail = "Rapid growth paired with ongoing felony enhancements"),
-  list(period = CURRENT_YEAR, color = "#9B1B15", title = "Current population",
-       detail = "Population level reflecting cumulative policy impacts")
-)
-
-n <- length(ms)
-
-row_years <- paste0(vapply(ms, function(m) paste0(
-  '<td style="', RESET, ' width:20%; text-align:center;',
-  ' padding:0 10px 10px 10px; font-family:Lato,sans-serif; font-size:13px;',
-  ' font-weight:700; color:#2C1E1B;">', m$period, '</td>'
-), character(1)), collapse = "")
-
-row_dots <- paste0(vapply(seq_len(n), function(i) {
-  pos <- if (i == 1) "first" else if (i == n) "last" else "mid"
-  paste0(
-    '<td style="', RESET, ' text-align:center; padding:0; ', line_bg(pos), '">',
-    '<span style="display:inline-block; color:', ms[[i]]$color,
-    '; font-size:22px; line-height:1;">&#9679;</span></td>'
-  )
-}, character(1)), collapse = "")
-
-row_text <- paste0(vapply(ms, function(m) paste0(
-  '<td style="', RESET, ' vertical-align:top; text-align:center;',
-  ' padding:14px 14px 0 14px;">',
-    '<div style="display:block; font-family:\'UT Industry\',serif;',
-    ' font-size:15px; color:#071D49; line-height:1.25; margin-bottom:6px;">',
-    m$title, '</div>',
-    '<div style="display:block; color:#667085; font-size:11.5px;',
-    ' line-height:1.45;">', m$detail, '</div>',
-  '</td>'
-), character(1)), collapse = "")
-
-HTML(paste0('
-<table style="', RESET, ' width:100%; table-layout:fixed;
-              border-collapse:collapse;">
-
-  <tr style="', RESET, '">
-    <td style="', RESET, ' padding:2px 6px 26px 6px;
-               font-family:\'UT Industry\',serif; font-size:30px;
-               font-weight:700; color:#A47217; line-height:1.15;">
-      Policy &amp; System Changes
-    </td>
-  </tr>
-
-  <tr style="', RESET, '">
-    <td style="', RESET, ' padding:0 6px 22px 6px; color:#2C1E1B;
-               font-size:14px; line-height:1.6;">
-      <div style="display:block; margin-bottom:18px;">
-        Utah has made substantial changes to sentencing and corrections policy,
-        including the Justice Reinvestment Initiative (JRI) in 2015. The goal
-        was to focus prison resources on serious and violent offenders while
-        reducing incarceration for lower-level offenses.
-      </div>
-      <div style="display:block;">
-        Since JRI, a significant number of additional policy changes and
-        legislative enhancements have continued to shape who enters prison and
-        how long they stay. In recent years, the prison population has continued
-        to grow despite a slow down in new prison admissions.
-      </div>
-    </td>
-  </tr>
-
-  <tr style="', RESET, '">
-    <td style="', RESET, ' padding:38px 6px 26px 6px;
-               border-top:2px solid #C6D0BE;
-               font-family:\'UT Industry\',serif; font-size:17px;
-               font-weight:700; color:#071D49;">
-      Utah Prison Policy Population Milestones
-    </td>
-  </tr>
-
-  <tr style="', RESET, '">
-    <td style="', RESET, ' padding:0 6px 0 6px;">
-      <table style="', RESET, ' width:100%; table-layout:fixed;
-                    border-collapse:collapse;">
-        <tr style="', RESET, '">', row_years, '</tr>
-        <tr style="', RESET, '">', row_dots,  '</tr>
-        <tr style="', RESET, '">', row_text,  '</tr>
-      </table>
-    </td>
-  </tr>
-
-</table>
-'))
 ```
 

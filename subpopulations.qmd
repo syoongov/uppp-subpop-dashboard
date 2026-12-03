@@ -843,8 +843,8 @@ layout_column_wrap(
     title = "Substance use needs",
     value = paste0("~", round(su_2031), "%"),
     theme = value_box_theme(bg = "#071D49", fg = "#FFFFFF"),
-    tags$p(paste0("Projected share with moderate or higher assessed need ",
-                  "by 2031, up from ", round(su_now), "% today."),
+    tags$p(paste0("Projected share of the prison population with moderate ",
+                  "or higher assessed substance use need by 2031."),
            style = body_style),
     tags$p(su_footer, style = foot_style)
   )

@@ -1,0 +1,326 @@
+/* =====================================================================
+   about.css — styling for index.qmd only.
+
+   Kept separate from custom-june4.scss on purpose: these rules change
+   link and heading colours page-wide, which would reach into the
+   dashboard if they lived in the shared theme.
+
+   Palette, from the dashboard:
+     navy      #071D49    headings, emphasis
+     blue      #093692    links, interactive
+     brown     #2C1E1B    body text
+     gold      #A47217    accents, callout spine
+     sage      #C6D0BE    borders
+     red       #9B1B15    reserved — not used here
+   ===================================================================== */
+
+
+/* --- Base ---------------------------------------------------------- */
+
+html { scroll-behavior: smooth; }
+
+body {
+  color: #2C1E1B;
+}
+
+h1, h2, h3, h4 {
+  font-family: "UT Industry", Georgia, serif;
+  color: #071D49;
+}
+
+h2 {
+  margin-top: 2.6rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 2px solid #C6D0BE;
+}
+
+h3 {
+  margin-top: 2.2rem;
+  font-size: 1.32rem;
+}
+
+/* Sandstone's green links read as a different brand. */
+a {
+  color: #093692;
+  text-decoration-color: rgba(9, 54, 146, 0.35);
+  text-underline-offset: 3px;
+  transition: color 0.15s ease;
+}
+
+a:hover,
+a:focus {
+  color: #071D49;
+  text-decoration-color: #071D49;
+}
+
+/* Section headings are links; underline only on hover so the list of
+   sections reads as headings rather than as a wall of links. */
+h3 > a {
+  text-decoration: none;
+  color: #071D49;
+}
+
+h3 > a:hover {
+  color: #093692;
+  text-decoration: underline;
+  text-decoration-color: #A47217;
+  text-decoration-thickness: 2px;
+}
+
+
+/* --- Collapsible sections ------------------------------------------ */
+/* Quarto renders these as .callout with a header and a body container.
+   Grey panel, gold spine, navy title. The whole header is the click
+   target, so it has to look like one. */
+
+div.callout {
+  background-color: #F1F3EF !important;
+  border: 1px solid #DCE2D6 !important;
+  border-left: 4px solid #A47217 !important;
+  border-radius: 6px !important;
+  margin: 1rem 0 1.9rem 0 !important;
+  box-shadow: none !important;
+  overflow: hidden;
+}
+
+div.callout .callout-header {
+  background-color: transparent !important;
+  border-bottom: none !important;
+  padding: 0.85rem 1.1rem !important;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+div.callout .callout-header:hover {
+  background-color: #E6EBE1 !important;
+}
+
+div.callout .callout-title-container {
+  font-family: "UT Industry", Georgia, serif;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: #071D49 !important;
+  letter-spacing: 0.01em;
+}
+
+/* Quarto puts the section title in an h2/h3 inside the header; strip
+   the heading margins so the bar stays compact. */
+div.callout .callout-title-container > * {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  font-size: inherit !important;
+  color: inherit !important;
+}
+
+div.callout .callout-body-container,
+div.callout .callout-body {
+  padding: 0.3rem 1.3rem 1rem 1.3rem !important;
+  font-size: 1rem;
+  line-height: 1.75;
+  color: #2C1E1B;
+}
+
+div.callout .callout-body-container p:last-child,
+div.callout .callout-body p:last-child {
+  margin-bottom: 0;
+}
+
+div.callout .callout-body-container ul {
+  padding-left: 1.3rem;
+}
+
+div.callout .callout-body-container li {
+  margin-bottom: 0.5rem;
+}
+
+/* Bold lead-ins inside the lists pick up the link blue. */
+div.callout .callout-body-container strong {
+  color: #093692;
+}
+
+/* The chevron: gold, and it turns rather than swaps. */
+div.callout .callout-toggle::before {
+  filter: none;
+}
+
+div.callout .callout-toggle {
+  opacity: 0.75;
+  transition: transform 0.2s ease, opacity 0.15s ease;
+}
+
+div.callout .callout-header:hover .callout-toggle {
+  opacity: 1;
+}
+
+/* Sub-headings used inside the Projections callout. */
+div.callout .callout-body-container strong:only-child {
+  display: inline-block;
+  margin-top: 0.6rem;
+  color: #071D49;
+  font-family: "UT Industry", Georgia, serif;
+  font-size: 1rem;
+}
+
+
+/* --- Primary action ------------------------------------------------ */
+
+header a[href="subpopulations.html"] {
+  box-shadow: 0 2px 6px rgba(7, 29, 73, 0.25);
+  transition: transform 0.15s ease, box-shadow 0.15s ease,
+              background-color 0.15s ease;
+}
+
+header a[href="subpopulations.html"]:hover {
+  background-color: #071D49 !important;
+  color: #FFFFFF !important;
+  transform: translateY(-2px);
+  box-shadow: 0 5px 14px rgba(7, 29, 73, 0.3);
+  text-decoration: none;
+}
+
+
+/* --- Tip cards ------------------------------------------------------ */
+
+.tutorial-step {
+  border: 1px solid #E4E8DF;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.tutorial-step:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 18px rgba(7, 29, 73, 0.12) !important;
+}
+
+.tutorial-step strong {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-family: "UT Industry", Georgia, serif;
+  font-size: 1.05rem;
+  color: #071D49;
+}
+
+
+/* --- Table of contents ---------------------------------------------- */
+
+#TOC, nav[role="doc-toc"] {
+  font-size: 0.9rem;
+}
+
+#TOC a, nav[role="doc-toc"] a {
+  color: #4A5568;
+  text-decoration: none;
+  border-left: 2px solid transparent;
+  padding-left: 0.6rem;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+#TOC a:hover, nav[role="doc-toc"] a:hover {
+  color: #093692;
+  border-left-color: #C6D0BE;
+}
+
+/* Quarto's own selector is .sidebar nav[role="doc-toc"] ul > li > a.active,
+   which outranks anything shorter — match it or lose. */
+.sidebar nav[role="doc-toc"] ul > li > a.active,
+.sidebar nav[role="doc-toc"] ul > li > a:hover,
+nav[role="doc-toc"] ul > li > a.active,
+nav[role="doc-toc"] ul > li > a:hover {
+  color: #A47217 !important;
+  border-left-color: #A47217 !important;
+}
+
+
+/* --- Horizontal rules ------------------------------------------------ */
+
+hr {
+  border: none;
+  border-top: 1px solid #E4E8DF;
+  margin: 2.6rem 0;
+}
+
+
+/* --- Research process figure ----------------------------------------- */
+
+figure img {
+  border-radius: 6px;
+}
+
+figcaption {
+  font-size: 0.85rem;
+  color: #667085;
+  text-align: center;
+}
+
+
+/* --- Small screens ---------------------------------------------------- */
+
+@media (max-width: 768px) {
+  h3 { font-size: 1.18rem; }
+  div.callout .callout-body-container { padding: 0.3rem 1rem 0.9rem 1rem !important; }
+}
+
+/* --- Definitions ----------------------------------------------------- */
+
+/* Always-visible key note — gold spine, same role as the callout on the
+   dashboard's Definitions page. */
+.keynote {
+  border-left: 4px solid #A47217;
+  background: #FBF8F1;
+  border-radius: 0 6px 6px 0;
+  padding: 14px 20px;
+  margin: 1.2rem 0 1.8rem 0;
+  font-size: 1rem;
+  line-height: 1.7;
+  color: #2C1E1B;
+}
+
+.keynote-label {
+  display: block;
+  margin-bottom: 5px;
+  color: #A47217;
+  font-weight: 700;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Term headings inside the collapsibles. */
+.term-name {
+  display: block;
+  margin: 1.6rem 0 0.5rem 0;
+  font-family: "UT Industry", Georgia, serif;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #071D49;
+}
+
+div.callout .callout-body-container > p:first-child .term-name {
+  margin-top: 0.2rem;
+}
+
+/* "Why it matters" — white on the grey panel, inverting the dashboard
+   where it is grey on white. */
+.why {
+  border-left: 3px solid #C6D0BE;
+  background: #FFFFFF;
+  border-radius: 0 4px 4px 0;
+  padding: 11px 16px;
+  margin: 0.8rem 0 0.3rem 0;
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: #2C1E1B;
+}
+
+.why::before {
+  content: "Why it matters";
+  display: block;
+  margin-bottom: 4px;
+  color: #A47217;
+  font-weight: 700;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.why p:last-child { margin-bottom: 0; }

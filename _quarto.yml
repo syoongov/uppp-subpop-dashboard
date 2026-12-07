@@ -1,11 +1,29 @@
 project:
-  type: default
+  type: website
   output-dir: _site
-  execute-dir: project
-  resources:
-  - data/
-  - fonts/
-  - Sub-Populations-Methodology.pdf
-  - Sub-Populations-UPPP-Prison-Projections-Report.pdf
   render:
+    - index.qmd
     - subpopulations.qmd
+  resources:
+    - data/
+    - fonts/
+    - images/
+    - Sub-Populations-Methodology.pdf
+    - Sub-Populations-UPPP-Prison-Projections-Report.pdf
+
+website:
+  title: "Utah Prison Population Sub-Population Projections"
+  navbar:
+    logo: images/DOCJ_WhitelogoMedium.svg
+    left:
+      - text: "About"
+        file: index.qmd
+      - text: "Subpopulation Dashboard"
+        file: subpopulations.qmd
+    right:
+      - icon: house
+        href: https://justice.utah.gov/research-analysis/utah-prison-projections-project/
+      - icon: linkedin
+        href: https://www.linkedin.com/sharing/share-offsite/?url=
+        aria-label: Share on LinkedIn
+    google-analytics: "G-XK0ZCHXBQZ"

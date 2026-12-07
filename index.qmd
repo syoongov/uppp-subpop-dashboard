@@ -25,10 +25,11 @@ CURRENT_YEAR <- "2026"
 
 <header style="text-align: center; padding: 40px 0; border-bottom: 1px solid #e0e0e0; margin-bottom: 40px;">
   <a href="https://justice.utah.gov/" target="_blank" style="text-decoration: none;">
-    <img src="images/CCJJ_Logo_1.png" alt="Utah Commission on Criminal &amp; Juvenile Justice" style="max-height: 120px; margin-bottom: 20px;">
+    <img src="images/DOCJ_Logo_Small.png" alt="Utah Department of &amp; Criminal Justice" style="max-height: 120px; margin-bottom: 20px;">
   </a>
-  <h1 style="color: #071D49; margin: 0; font-size: 2.3rem; font-weight: 600; font-family: 'UT Industry', serif;">
-    Utah Prison Sub-Population Projections
+  <h1 style="color: #071D49; margin: 0; font-size: 2.3rem; font-weight: 600;
+             font-family: 'UT Industry', serif;">
+    Utah Prison <span style="color:#9B1B15;">Sub-Population</span> Projections
   </h1>
   <p style="color: #667085; margin: 8px 0 0 0; font-size: 1.05rem;">
     Composition, Drivers, and Resource Needs
@@ -48,7 +49,7 @@ CURRENT_YEAR <- "2026"
 
 **Welcome to the Utah Sub-Population Prison Population Projections Dashboard.**
 
-This data tool complements DOCJ's overall prison population projections dashboard by providing a more detailed look at the composition of Utah's prison population and the subgroups that contribute to projected population changes.
+This data tool complements DOCJ's [overall prison population projections dashboard](https://justice.utah.gov/research/research-and-analysis/utah-prison-projections-project/about/) by providing a more detailed look at the composition of Utah's prison population and the subgroups that contribute to projected population changes.
 
 While the overall dashboard focuses on the overall size, capacity, and projected growth of the prison population, this data tool examines how different population groups and offense characteristics contribute to its overall composition and trends. Together, these tools provide information to support correctional planning, resource allocation, and policy decisions.
 
@@ -123,33 +124,19 @@ Gender filters are available for applicable projections, so you can view total, 
 
 ### 4. [📄 Final Report](subpopulations.html#final-report)
 
-The full written report behind the dashboard, with the narrative analysis and figures.
+The full written report behind the dashboard, with the narrative analysis and figures. 
 [Download the PDF](Sub-Populations-UPPP-Prison-Projections-Report.pdf)
 
 
-### 5. [📖 Definitions](subpopulations.html#definitions)
+### 5. [📝 Methodology](subpopulations.html#methodology)
 
-Reference descriptions of every category and measure used in the dashboard — how each group is identified, and what it means for correctional planning.
-
-::: {.callout-note collapse="true" appearance="simple" icon="false"}
-## Covered there
-
-Prison admission type, primary offense type, felony degree, the aging population (55+), the sex offense population, and substance use as measured by the LSI-RN assessment.
-
-Each entry explains how the group is identified and why it matters for planning. The page also carries the measurement note that applies throughout: unless otherwise specified, every projection reflects **average daily population** — who is in prison during a given quarter, not who was admitted during it.
-:::
-
-
-### 6. [📝 Methodology](subpopulations.html#methodology)
-
-Data sources, model specifications, assumptions, and guidance for interpreting the results.
+Data sources, model specifications, assumptions, and guidance for interpreting the results. 
 [Download the PDF](Sub-Populations-Methodology.pdf)
 
 
-### 7. [📜 Policy & System Changes](subpopulations.html#policy-system-changes)
+### 6. [📜 Policy & System Changes](subpopulations.html#policy-system-changes)
 
 The sentencing and corrections policy changes that have shaped who enters prison and how long they stay.
-
 
 ---
 
@@ -241,6 +228,81 @@ HTML(paste0('
 '))
 ```
 
+---
+
+## 📖 Data Definitions & Key Concepts
+
+These are the categories and measures used throughout the dashboard — how each group is identified, and what that means for correctional planning and resource allocation. The same reference lives on the dashboard's [Definitions page](subpopulations.html#definitions).
+
+::: {.keynote}
+[Understanding the population measures]{.keynote-label}
+Unless otherwise specified, every projection measure reflects **average daily population (ADP)** — who is *in prison* during a given quarter, not who was admitted during it. Admission type, for example, describes the admission classification of the people making up the standing population.
+:::
+
+::: {.callout-note collapse="true" appearance="simple" icon="false"}
+## Admissions & offense characteristics
+
+[Prison Admission Type]{.term-name}
+
+The pathway through which an individual entered the prison system. These categories describe the composition of the prison population by how people came into prison.
+
++ **New Court Commitment** — Admitted directly from the court, not under Adult Probation and Parole (AP&P) supervision at the time of admission.
++ **Parole Violation** — Admitted following a violation of parole while under AP&P supervision.
++ **Probation Violation** — Admitted following a violation of probation while under AP&P supervision.
+
+::: {.why}
+Admission types show the pathways through which people enter prison, and how the composition of the population varies across those pathways over time.
+:::
+
+[Primary Offense Type]{.term-name}
+
+The most serious offense associated with an individual's current incarceration, grouped into broader categories such as person, property, drug, and sex offenses.
+
+::: {.why}
+Offense types describe which offenses are represented in the prison population and how that mix shifts over time.
+:::
+
+[Felony Degree]{.term-name}
+
+The classification of the most serious offense associated with an individual's current incarceration — first-, second-, and third-degree felonies, plus other applicable classifications.
+
+::: {.why}
+Degree indicates the severity of offenses represented in the population and identifies shifts in the distribution of severity over time.
+:::
+:::
+
+::: {.callout-note collapse="true" appearance="simple" icon="false"}
+## Population characteristics
+
+[Aging Population (Age 55+)]{.term-name}
+
+Individuals age 55 or older. Age is evaluated for each period represented in the average daily population data.
+
+::: {.why}
+As the number of older people in prison changes, facilities face different demands for health care, housing, accessibility, and related services.
+:::
+
+[Sex Offense Population]{.term-name}
+
+Individuals age 55 and older whose primary offense is classified as a sex offense. Registerable and non-registerable categories are combined for this measure.
+
+::: {.why}
+Sex offenses are the largest primary offense category in Utah's prison population. Tracking it shows how a major component of overall trends changes in size and composition, including growth in the aging sex offense population.
+:::
+:::
+
+::: {.callout-note collapse="true" appearance="simple" icon="false"}
+## Treatment & service needs
+
+[Substance Use]{.term-name}
+
+Identified using the Level of Service Inventory–Revised: Need (LSI-RN) assessment. People with a substance use assessment score of Medium or higher are included. Those without an available assessment are reported separately as **No Assessment**.
+
+::: {.why}
+This measure describes the prevalence of identified substance use needs in the prison population and can inform planning for treatment, programming, and related services.
+:::
+:::
+
 
 ---
 
@@ -272,7 +334,7 @@ Where a chart shows a Total / Male / Female button row above it, click a button 
 
 ### 🫱🏼‍🫲🏾 Acknowledgements
 
-The Utah Prison Projection Project (UPPP) is a collaborative effort between the Utah Department of Corrections (UDC) and the Commission on Criminal and Juvenile Justice. We are grateful to UDC for their partnership, expertise, and for providing the data that underpins this project.
+The Utah Prison Projection Project (UPPP) is a collaborative effort between the Utah Department of Corrections (UDC) and the Utah Department of Criminal Justice (DOCJ). We are grateful to UDC for their partnership, expertise, and for providing the data that underpins this project.
 
 
 ### 📧 Contact

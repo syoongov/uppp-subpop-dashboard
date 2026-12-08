@@ -320,6 +320,7 @@ Download any plot by hovering over it and clicking the camera icon.
 :::
 
 ::: {.tutorial-step style="background: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);"}
+![Download Plots](images/toggle.png){style="width: 100%; border-radius: 4px; margin-bottom: 15px;"}
 **Switch Between Groups**
 Where a chart shows a Total / Male / Female button row above it, click a button to redraw the chart for that group.
 :::

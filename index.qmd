@@ -59,7 +59,7 @@ Hover over charts to explore the data and use available filters to examine speci
 
 ## What's in the dashboard
 
-### 1. [🏛 Summary Report](subpopulations.html#summary-report)
+### 1. [🏛 ️ At a Glance](subpopulations.html#at-a-glance)
 
 Point-in-time measures of the current population alongside the five-year projection, with the shift in offense-degree composition from 2010 to 2031.
 
@@ -73,23 +73,7 @@ Point-in-time measures of the current population alongside the five-year project
 + **Composition by offense degree** — the share of the prison population in each felony degree at three points: 2010, today, and the 2031 projection.
 :::
 
-
-### 2. [📊 Drivers](subpopulations.html#drivers)
-
-Historical patterns in population flows and time served — the two mechanisms behind population growth and changing capacity needs.
-
-::: {.callout-note collapse="true" appearance="simple" icon="false"}
-## What you'll find
-
-+ **Net admissions by offense type and degree** — quarterly admissions relative to releases, identifying which offense groups contribute to population growth or decline. When admissions exceed releases, the population grows.
-
-+ **Length of stay by offense type and degree** — average time served across primary offense types and felony degrees, showing how time served contributes to population size and capacity needs.
-
-Gender filters are available on the net admissions views, so you can compare total, male, and female populations. Length of stay is shown for total and male populations only — female counts are small enough that most offense-type by degree combinations fall below the suppression threshold.
-:::
-
-
-### 3. [📈 Projections](subpopulations.html#projections)
+### 2. [📈 Projections](subpopulations.html#projections)
 
 Five-year quarterly projections through 2031, with 80% prediction intervals and downloadable data tables.
 
@@ -122,7 +106,22 @@ Gender filters are available for applicable projections, so you can view total, 
 :::
 
 
-### 4. [📄 Final Report](subpopulations.html#final-report)
+### 3. [📊 Drivers](subpopulations.html#drivers)
+
+Historical patterns in population flows and time served — the two mechanisms behind population growth and changing capacity needs.
+
+::: {.callout-note collapse="true" appearance="simple" icon="false"}
+## What you'll find
+
++ **Net admissions by offense type and degree** — quarterly admissions relative to releases, identifying which offense groups contribute to population growth or decline. When admissions exceed releases, the population grows.
+
++ **Length of stay by offense type and degree** — average time served across primary offense types and felony degrees, showing how time served contributes to population size and capacity needs.
+
+Gender filters are available on the net admissions views, so you can compare total, male, and female populations. Length of stay is shown for total and male populations only — female counts are small enough that most offense-type by degree combinations fall below the suppression threshold.
+:::
+
+
+### 4. [📄 Summary Report](subpopulations.html#summary-report)
 
 The full written report behind the dashboard, with the narrative analysis and figures. 
 [Download the PDF](Sub-Populations-UPPP-Prison-Projections-Report.pdf)
@@ -133,10 +132,6 @@ The full written report behind the dashboard, with the narrative analysis and fi
 Data sources, model specifications, assumptions, and guidance for interpreting the results. 
 [Download the PDF](Sub-Populations-Methodology.pdf)
 
-
-### 6. [📜 Policy & System Changes](subpopulations.html#policy-system-changes)
-
-The sentencing and corrections policy changes that have shaped who enters prison and how long they stay.
 
 ---
 
